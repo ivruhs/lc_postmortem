@@ -38,7 +38,11 @@ async function fetchEntrantHubAPI(
   username: string,
 ): Promise<RatingData | null> {
   try {
-    const url = `https://api.entranthub.com/api/v1/contests/leetcode/contests/${slug}/rankings?limit=25&offset=0&userSlug=${encodeURIComponent(username)}`;
+    // 1. Define the target URL
+    const targetUrl = `https://api.entranthub.com/api/v1/contests/leetcode/contests/${slug}/rankings?limit=25&offset=0&userSlug=${encodeURIComponent(username)}`;
+
+    // 2. Wrap it with the proxy
+    const url = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
 
     const res = await fetch(url, {
       headers: {
