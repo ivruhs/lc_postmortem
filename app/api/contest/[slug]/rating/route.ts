@@ -6,7 +6,13 @@
 // Next.js 15 App Router Compatible.
 
 import { NextRequest, NextResponse } from "next/server";
-import { redis } from "@/lib/redis";
+import { redis } from "@/lib/redis-edge";
+
+// ── Option 4: Edge Runtime ────────────────────────────────────────────────────
+// Runs on Cloudflare's edge network instead of Vercel's AWS Lambda.
+// EntrantHub blocks AWS datacenter IPs but not edge IPs — this fixes it.
+// Upstash Redis (@upstash/redis) is fully Edge-compatible.
+export const runtime = "edge";
 
 export interface RatingData {
   contestTitle: string;
@@ -61,70 +67,49 @@ async function fetchEntrantHubAPI(
       signal: AbortSignal.timeout(8000),
     });
 
-    // ── Option 2: Detailed logging ─────────────────────────────────────────
     console.log(`[EntrantHub] Status: ${res.status} ${res.statusText}`);
-    console.log(
-      `[EntrantHub] Response headers:`,
-      Object.fromEntries(res.headers.entries()),
-    );
 
     const rawText = await res.text();
-    console.log(
-      `[EntrantHub] Body (first 800 chars):\n`,
-      rawText.slice(0, 800),
-    );
+    console.log(`[EntrantHub] Body (first 800):\n`, rawText.slice(0, 800));
 
     if (!res.ok) {
       console.log(`[EntrantHub] Non-OK status ${res.status}. Aborting.`);
       return null;
     }
 
-    // Safe JSON parse after logging raw text
     let jsonData: any;
     try {
       jsonData = JSON.parse(rawText);
     } catch (parseErr) {
-      console.error(
-        `[EntrantHub] JSON parse failed. Raw response was not valid JSON.`,
-        parseErr,
-      );
+      console.error(`[EntrantHub] JSON parse failed.`, parseErr);
       return null;
     }
 
-    // Gather all possible arrays from the response
     const candidates: any[] = [];
 
     if (Array.isArray(jsonData)) {
       candidates.push(...jsonData);
     } else if (jsonData && typeof jsonData === "object") {
       if (Array.isArray(jsonData.data)) candidates.push(...jsonData.data);
-      if (Array.isArray(jsonData.rankings))
-        candidates.push(...jsonData.rankings);
+      if (Array.isArray(jsonData.rankings)) candidates.push(...jsonData.rankings);
       if (Array.isArray(jsonData.results)) candidates.push(...jsonData.results);
       if (Array.isArray(jsonData.items)) candidates.push(...jsonData.items);
       if (jsonData.username || jsonData.userSlug || jsonData.handle)
         candidates.push(jsonData);
     }
 
-    console.log(`[EntrantHub] Candidate entries found: ${candidates.length}`);
+    console.log(`[EntrantHub] Candidates found: ${candidates.length}`);
 
-    // Loop through the candidates and find the matching user
     for (const entry of candidates) {
       const entryUser: string =
-        entry?.userSlug ??
-        entry?.username ??
-        entry?.user ??
-        entry?.handle ??
-        "";
+        entry?.userSlug ?? entry?.username ?? entry?.user ?? entry?.handle ?? "";
 
       if (entryUser.toLowerCase() !== username.toLowerCase()) continue;
 
-      console.log(`[EntrantHub] Matched user entry:`, JSON.stringify(entry));
+      console.log(`[EntrantHub] Matched entry:`, JSON.stringify(entry));
 
-      // Extract the exact base fields
       const rank = entry?.rank ?? entry?.ranking ?? null;
       const oldRating = entry?.oldRating ?? entry?.old_rating ?? null;
-
       const newRating =
         entry?.newRating ??
         entry?.new_rating ??
@@ -132,7 +117,7 @@ async function fetchEntrantHubAPI(
         entry?.predictedRating ??
         null;
 
-      let delta = null;
+      let delta: number | null = null;
       if (newRating !== null && oldRating !== null) {
         delta = newRating - oldRating;
       } else {
@@ -143,21 +128,19 @@ async function fetchEntrantHubAPI(
       return {
         contestTitle: formatTitle(slug),
         rank: rank !== null ? Number(rank) : null,
-        oldRating: oldRating !== null ? Number(oldRating.toFixed(2)) : null,
-        newRating: newRating !== null ? Number(newRating.toFixed(2)) : null,
-        delta: delta !== null ? Number(delta.toFixed(2)) : null,
+        oldRating: oldRating !== null ? Number(Number(oldRating).toFixed(2)) : null,
+        newRating: newRating !== null ? Number(Number(newRating).toFixed(2)) : null,
+        delta: delta !== null ? Number(Number(delta).toFixed(2)) : null,
         expectedRating:
-          newRating !== null ? Number(newRating.toFixed(2)) : null,
+          newRating !== null ? Number(Number(newRating).toFixed(2)) : null,
         source: "entranthub",
       };
     }
 
-    console.log(
-      `[EntrantHub] No matching user found among ${candidates.length} candidates.`,
-    );
+    console.log(`[EntrantHub] No matching user in ${candidates.length} candidates.`);
     return null;
   } catch (e) {
-    console.error("[EntrantHub] Fetch threw an exception:", e);
+    console.error("[EntrantHub] Exception:", e);
     return null;
   }
 }
@@ -192,7 +175,7 @@ export async function GET(
     }
   } catch { }
 
-  // ── 2. Fetch directly from EntrantHub JSON API ─────────────────────────────
+  // ── 2. Fetch from EntrantHub ───────────────────────────────────────────────
   const ratingData = await fetchEntrantHubAPI(slug, username);
 
   if (!ratingData) {

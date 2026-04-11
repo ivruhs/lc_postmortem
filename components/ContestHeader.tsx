@@ -4,7 +4,6 @@
 import { ContestAnalysis } from "@/lib/compute";
 import { RatingData } from "@/app/api/contest/[slug]/rating/route";
 import { useEffect, useState } from "react";
-import { fetchRatingClient } from "@/lib/fetchRatingClient";
 
 interface Props {
   analysis: ContestAnalysis;
@@ -36,9 +35,11 @@ export default function ContestHeader({
 
   // ✅ Option 1 — goes Browser → EntrantHub directly (no Vercel hop)
 
+  // ContestHeader.tsx — revert useEffect back to original
   useEffect(() => {
-    fetchRatingClient(slug, me.username)
-      .then((data) => setRating(data))
+    fetch(`/api/contest/${slug}/rating?user=${encodeURIComponent(me.username)}`)
+      .then((r) => r.json())
+      .then((data: RatingData) => setRating(data))
       .catch(() => { })
       .finally(() => setRatingLoading(false));
   }, [slug, me.username]);
