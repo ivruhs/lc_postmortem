@@ -31,12 +31,13 @@ export default function ContestHeader({
 
   // Fetch rating data client-side (non-blocking, supplementary)
   const [rating, setRating] = useState<RatingData | null>(null);
-  const [ratingLoading, setRatingLoading] = useState(true);
+  const [ratingLoading, setRatingLoading] = useState(false);
 
   // ✅ Option 1 — goes Browser → EntrantHub directly (no Vercel hop)
 
   // ContestHeader.tsx — revert useEffect back to original
   useEffect(() => {
+    setRatingLoading(true); // now this only runs on the client
     fetch(`/api/contest/${slug}/rating?user=${encodeURIComponent(me.username)}`)
       .then((r) => r.json())
       .then((data: RatingData) => setRating(data))
