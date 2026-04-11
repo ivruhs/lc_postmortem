@@ -14,7 +14,7 @@ export interface RatingData {
   oldRating: number | null;
   newRating: number | null;
   delta: number | null;
-  expectedRating: number | null; // Kept for frontend interface compatibility, but unused
+  expectedRating: number | null;
   source: "entranthub" | "cached";
 }
 
@@ -40,6 +40,8 @@ async function fetchEntrantHubAPI(
   try {
     const url = `https://api.entranthub.com/api/v1/contests/leetcode/contests/${slug}/rankings?limit=25&offset=0&userSlug=${encodeURIComponent(username)}`;
 
+    console.log(`[EntrantHub] Fetching: ${url}`);
+
     const res = await fetch(url, {
       headers: {
         "User-Agent":
@@ -59,12 +61,35 @@ async function fetchEntrantHubAPI(
       signal: AbortSignal.timeout(8000),
     });
 
+    // ── Option 2: Detailed logging ─────────────────────────────────────────
+    console.log(`[EntrantHub] Status: ${res.status} ${res.statusText}`);
+    console.log(
+      `[EntrantHub] Response headers:`,
+      Object.fromEntries(res.headers.entries()),
+    );
+
+    const rawText = await res.text();
+    console.log(
+      `[EntrantHub] Body (first 800 chars):\n`,
+      rawText.slice(0, 800),
+    );
+
     if (!res.ok) {
-      console.log(`EntrantHub API returned ${res.status}`);
+      console.log(`[EntrantHub] Non-OK status ${res.status}. Aborting.`);
       return null;
     }
 
-    const jsonData = await res.json();
+    // Safe JSON parse after logging raw text
+    let jsonData: any;
+    try {
+      jsonData = JSON.parse(rawText);
+    } catch (parseErr) {
+      console.error(
+        `[EntrantHub] JSON parse failed. Raw response was not valid JSON.`,
+        parseErr,
+      );
+      return null;
+    }
 
     // Gather all possible arrays from the response
     const candidates: any[] = [];
@@ -81,6 +106,8 @@ async function fetchEntrantHubAPI(
         candidates.push(jsonData);
     }
 
+    console.log(`[EntrantHub] Candidate entries found: ${candidates.length}`);
+
     // Loop through the candidates and find the matching user
     for (const entry of candidates) {
       const entryUser: string =
@@ -92,11 +119,12 @@ async function fetchEntrantHubAPI(
 
       if (entryUser.toLowerCase() !== username.toLowerCase()) continue;
 
+      console.log(`[EntrantHub] Matched user entry:`, JSON.stringify(entry));
+
       // Extract the exact base fields
       const rank = entry?.rank ?? entry?.ranking ?? null;
       const oldRating = entry?.oldRating ?? entry?.old_rating ?? null;
 
-      // EntrantHub's newRating IS the expected rating for unfinalized contests
       const newRating =
         entry?.newRating ??
         entry?.new_rating ??
@@ -104,12 +132,10 @@ async function fetchEntrantHubAPI(
         entry?.predictedRating ??
         null;
 
-      // Calculate the true delta mathematically
       let delta = null;
       if (newRating !== null && oldRating !== null) {
         delta = newRating - oldRating;
       } else {
-        // Ultimate fallback just in case oldRating is missing (e.g., first contest)
         delta =
           entry?.delta ?? entry?.ratingChange ?? entry?.rating_change ?? null;
       }
@@ -120,21 +146,18 @@ async function fetchEntrantHubAPI(
         oldRating: oldRating !== null ? Number(oldRating.toFixed(2)) : null,
         newRating: newRating !== null ? Number(newRating.toFixed(2)) : null,
         delta: delta !== null ? Number(delta.toFixed(2)) : null,
-
-        // 👇 Changed this from null to strictly mirror newRating
         expectedRating:
           newRating !== null ? Number(newRating.toFixed(2)) : null,
-
         source: "entranthub",
       };
     }
 
     console.log(
-      "User found in API response, but rating fields were missing/empty.",
+      `[EntrantHub] No matching user found among ${candidates.length} candidates.`,
     );
     return null;
   } catch (e) {
-    console.error("EntrantHub API Fetch Failed:", e);
+    console.error("[EntrantHub] Fetch threw an exception:", e);
     return null;
   }
 }
@@ -167,12 +190,11 @@ export async function GET(
           : (cached as RatingData);
       return NextResponse.json({ ...data, source: "cached" });
     }
-  } catch {}
+  } catch { }
 
   // ── 2. Fetch directly from EntrantHub JSON API ─────────────────────────────
   const ratingData = await fetchEntrantHubAPI(slug, username);
 
-  // Fallback if data isn't available yet
   if (!ratingData) {
     return NextResponse.json(
       {
@@ -188,10 +210,10 @@ export async function GET(
     );
   }
 
-  // ── 3. Cache for 24 hours ──────────────────────────────────────────────────
+  // ── 3. Cache for 12 hours ──────────────────────────────────────────────────
   try {
     await redis.set(key, JSON.stringify(ratingData), { ex: 60 * 60 * 12 });
-  } catch {}
+  } catch { }
 
   return NextResponse.json(ratingData);
 }
