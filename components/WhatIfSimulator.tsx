@@ -153,6 +153,10 @@ export default function WhatIfSimulator({ whatIfData, timeBreakdown }: Props) {
         Toggle unsolved problems and set hypothetical solve times to see how
         your rank would change.
       </p>
+      <p className="font-mono text-[10px]" style={{ color: "var(--text-3)" }}>
+        Note: After turning a toggle on, move the slider once to apply that
+        problem into the hypothetical rank calculation.
+      </p>
 
       {unsolvedProblems.map((item) => {
         const qId = item.question.questionId;

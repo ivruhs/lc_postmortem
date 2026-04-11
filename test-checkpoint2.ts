@@ -4,7 +4,7 @@ import { redis } from "./lib/redis";
 import { ContestDataset } from "./types";
 
 async function runCheckpoint2() {
-  const slug = "weekly-contest-491";
+  const slug = "weekly-contest-496";
   console.log(
     `🚀 Starting full index for ${slug}. Grab a coffee, this takes ~35 mins...`,
   );
@@ -71,3 +71,5 @@ async function runCheckpoint2() {
 }
 
 runCheckpoint2();
+
+// npx tsx --env-file=.env.local test-checkpoint2.ts

@@ -24,45 +24,70 @@ async function fetchLeetCode<T>(
   return json.data as T;
 }
 
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function fetchRankingPage(contestSlug: string, page: number) {
   const url = `https://leetcode.com/contest/api/ranking/${contestSlug}/?pagination=${page}&region=global`;
   const { gotScraping } = await import("got-scraping");
 
-  const response = await gotScraping.get(url, {
-    responseType: "json",
-    headers: {
-      Referer: `https://leetcode.com/contest/${contestSlug}/ranking/`,
-      Accept: "application/json, text/javascript, */*; q=0.01",
-      "X-Requested-With": "XMLHttpRequest",
-    },
-  });
-  const data = response.body as any;
+  let retries = 3; // 👈 Try up to 3 times per page
 
-  // SAFETY CHECK: If Cloudflare intercepts or rate-limits, total_rank will be missing
-  if (!data || !data.total_rank) {
-    throw new Error(
-      `403/429: Invalid response from LeetCode. Cloudflare WAF or Rate Limit hit.`,
-    );
+  while (retries > 0) {
+    try {
+      const response = await gotScraping.get(url, {
+        responseType: "json",
+        headers: {
+          Referer: `https://leetcode.com/contest/${contestSlug}/ranking/`,
+          Accept: "application/json, text/javascript, */*; q=0.01",
+          "X-Requested-With": "XMLHttpRequest",
+          Cookie: "LEETCODE_SESSION=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9;",
+        },
+      });
+
+      const data = response.body as any;
+
+      // 1. SAFETY CHECK: If Cloudflare intercepts, throw an error to trigger a retry!
+      if (!data || !data.total_rank) {
+        throw new Error(
+          `403/429: Invalid response from LeetCode. Cloudflare WAF or Rate Limit hit.`,
+        );
+      }
+
+      // 2. PARSE THE DATA
+      const participants = data.total_rank.map((user: any, index: number) => {
+        const rawSubmissions = data.submissions[index] || {};
+        const submissions = Object.keys(rawSubmissions).map((questionId) => ({
+          problemSlug: questionId,
+          status: rawSubmissions[questionId].status,
+          timestamp: rawSubmissions[questionId].date,
+          failCount: rawSubmissions[questionId].fail_count,
+        }));
+        return {
+          rank: user.rank,
+          username: user.username,
+          score: user.score,
+          finishTime: user.finish_time,
+          submissions,
+        };
+      });
+
+      // 3. SUCCESS: Return the parsed data (This safely exits the while loop and function)
+      return { totalParticipants: data.user_num, participants };
+    } catch (error: any) {
+      retries--;
+      console.log(
+        `⚠️ Connection dropped/blocked on page ${page}. Retries left: ${retries}`,
+      );
+
+      if (retries === 0) {
+        console.error(`❌ Failed to fetch page ${page} after 3 attempts.`);
+        throw error; // If we fail 3 times, then we actually crash
+      }
+
+      // Wait 5 seconds before trying again to let the connection recover
+      await delay(5000);
+    }
   }
-
-  const participants = data.total_rank.map((user: any, index: number) => {
-    const rawSubmissions = data.submissions[index] || {};
-    const submissions = Object.keys(rawSubmissions).map((questionId) => ({
-      problemSlug: questionId,
-      status: rawSubmissions[questionId].status,
-      timestamp: rawSubmissions[questionId].date,
-      failCount: rawSubmissions[questionId].fail_count,
-    }));
-    return {
-      rank: user.rank,
-      username: user.username,
-      score: user.score,
-      finishTime: user.finish_time,
-      submissions,
-    };
-  });
-
-  return { totalParticipants: data.user_num, participants };
 }
 
 export async function fetchContestInfo(
@@ -99,8 +124,17 @@ export async function fetchUserContestHistory(username: string) {
   const query = `
     query userContestHistory($username: String!) {
       userContestRankingHistory(username: $username) {
-        attended rating ranking
-        contest { title startTime }
+        attended 
+        rating 
+        ranking
+        problemsSolved
+        totalProblems
+        finishTimeInSeconds
+        trendDirection
+        contest { 
+          title 
+          startTime 
+        }
       }
     }
   `;

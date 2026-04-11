@@ -16,7 +16,7 @@ export default function ContestHeader({
   slug,
   className = "",
 }: Props) {
-  const { me, totalParticipants, isExact, timeBreakdown, whatIfData } =
+  const { me, totalParticipants, isExact, timeBreakdown, whatIfData, fetchedAt } =
     analysis;
 
   const percentile = ((me.rank / totalParticipants) * 100).toFixed(1);
@@ -81,9 +81,7 @@ export default function ContestHeader({
             </span>
           </div>
         </div>
-        <span className={`badge ${isExact ? "badge-green" : "badge-amber"}`}>
-          {isExact ? "⬢ Exact Data" : "◇ Sampled"}
-        </span>
+        {!isExact && <span className="badge badge-amber">◇ Sampled</span>}
       </div>
 
       {/* Stats grid */}
@@ -105,7 +103,7 @@ export default function ContestHeader({
           emoji="⏱"
           label="Finish Time"
           value={`${finMin}m ${String(finSec).padStart(2, "0")}s`}
-          sub="from start"
+          sub={totalWAs > 0 ? "effective (incl. WA penalty)" : "from start"}
         />
         <Stat
           emoji="❌"
@@ -137,6 +135,29 @@ export default function ContestHeader({
           />
         )}
       </div>
+      <p
+        className="font-mono text-[10px] mt-3"
+        style={{ color: "var(--text-3)" }}
+      >
+        Rating change and expected rating are probable values. Final rating can
+        vary by approximately ±10.
+      </p>
+      {fetchedAt && (
+        <p
+          className="font-mono text-[10px] mt-1"
+          style={{ color: "var(--text-3)" }}
+        >
+          Data indexed on{" "}
+          {new Date(fetchedAt).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZoneName: "short",
+          })}
+        </p>
+      )}
     </div>
   );
 }

@@ -9,9 +9,11 @@
     "lint": "eslint",
     "index:weekly": "tsx worker/cron-indexer.ts weekly",
     "index:biweekly": "tsx worker/cron-indexer.ts biweekly",
-    "index:manual": "tsx worker/cron-indexer.ts"
+    "index:manual": "tsx worker/cron-indexer.ts",
+    "migrate:compress": "tsx worker/migrate-compress.ts"
   },
   "dependencies": {
+    "@google/genai": "^1.49.0",
     "@upstash/redis": "^1.37.0",
     "bullmq": "^5.71.1",
     "date-fns": "^4.1.0",

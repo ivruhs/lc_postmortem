@@ -13,17 +13,21 @@ export default function WeaknessSummary({ tags }: Props) {
       <div
         className="flex items-center gap-3 p-4 rounded-lg"
         style={{
-          background: "var(--green-dim)",
-          border: "1px solid rgba(52, 211, 153, 0.15)",
+          background: "var(--amber-dim)",
+          border: "1px solid rgba(229, 160, 13, 0.25)",
         }}
       >
-        <span className="text-lg">✨</span>
+        <span className="text-lg">⚠️</span>
         <div>
-          <p className="font-semibold text-sm" style={{ color: "var(--green)" }}>
-            No weaknesses detected
+          <p
+            className="font-semibold text-sm"
+            style={{ color: "var(--amber)" }}
+          >
+            No weaknesses surfaced from tags
           </p>
           <p className="font-mono text-xs" style={{ color: "var(--text-3)" }}>
-            No significant topic weaknesses surfaced in this contest. Keep it up!
+            LeetCode topic metadata can be incomplete, so some misses may not
+            appear as weaknesses (especially on unattempted questions).
           </p>
         </div>
       </div>
@@ -73,12 +77,10 @@ export default function WeaknessSummary({ tags }: Props) {
         </div>
       )}
 
-      <p
-        className="text-xs leading-relaxed"
-        style={{ color: "var(--text-3)" }}
-      >
-        💡 These tags are directional — LeetCode topic labels aren&apos;t always precise.
-        Use them as starting points for targeted practice.
+      <p className="text-xs leading-relaxed" style={{ color: "var(--text-3)" }}>
+        💡 These tags are directional. LeetCode topic labels can be incomplete
+        or noisy, so treat this as guidance and validate with the actual problem
+        statements.
       </p>
     </div>
   );
@@ -100,7 +102,10 @@ function TagChip({ tag }: { tag: WeaknessTag }) {
       >
         {tag.tag}
       </span>
-      <span className="font-mono text-[10px]" style={{ color: "var(--text-3)" }}>
+      <span
+        className="font-mono text-[10px]"
+        style={{ color: "var(--text-3)" }}
+      >
         {tag.problemsAffected.join(", ")}
       </span>
     </div>

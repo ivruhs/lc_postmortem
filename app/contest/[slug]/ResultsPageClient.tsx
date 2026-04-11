@@ -21,11 +21,7 @@ interface Props {
   username: string;
 }
 
-export default function ResultsPageClient({
-  analysis,
-  slug,
-  username,
-}: Props) {
+export default function ResultsPageClient({ analysis, slug, username }: Props) {
   const [compareUser, setCompareUser] = useState("");
   const {
     me,
@@ -68,11 +64,9 @@ export default function ResultsPageClient({
         </div>
       </nav>
 
-      <div className="max-w-4xl mx-auto px-6 py-10">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {/* Approximate data banner */}
-        {!isExact && (
-          <ApproximateBanner className="mb-6 fade-up" />
-        )}
+        {!isExact && <ApproximateBanner className="mb-6 fade-up" />}
 
         {/* Contest Header */}
         <ContestHeader
@@ -82,8 +76,18 @@ export default function ResultsPageClient({
         />
 
         {/* Section 1: Time Breakdown */}
-        <section className="card mb-8 fade-up" style={{ animationDelay: "60ms" }}>
-          <h2 className="section-title mb-5">Time Loss Breakdown</h2>
+        <section
+          className="card mb-8 fade-up"
+          style={{ animationDelay: "60ms" }}
+        >
+          <h2 className="section-title mb-2">Time Loss Breakdown</h2>
+          <p
+            className="font-mono text-[10px] mb-5"
+            style={{ color: "var(--text-3)" }}
+          >
+            All times are effective leaderboard times (raw solve time + 5 min per
+            wrong attempt).
+          </p>
           <TimeBreakdownChart
             timeBreakdown={timeBreakdown}
             contestDuration={5400}
@@ -91,7 +95,10 @@ export default function ResultsPageClient({
         </section>
 
         {/* Section 2: Rank Trajectory */}
-        <section className="card mb-8 fade-up" style={{ animationDelay: "100ms" }}>
+        <section
+          className="card mb-8 fade-up"
+          style={{ animationDelay: "100ms" }}
+        >
           <h2 className="section-title mb-5">Rank Trajectory</h2>
           <RankTrajectoryChart
             trajectory={rankTrajectory}
@@ -130,7 +137,8 @@ export default function ResultsPageClient({
         >
           <h2 className="section-title mb-5">Problem Funnel</h2>
           <p className="text-sm mb-4" style={{ color: "var(--text-2)" }}>
-            How problems filtered the field. Problems with steeper drop-offs decided the final rankings.
+            How problems filtered the field. Problems with steeper drop-offs
+            decided the final rankings.
           </p>
           <ProblemFunnelChart funnel={problemFunnel} me={me} />
         </section>
@@ -146,6 +154,20 @@ export default function ResultsPageClient({
           </section>
           <CoachSection
             insights={coachInsights}
+            aiContext={{
+              username,
+              slug,
+              isExact,
+              rank: me.rank,
+              totalParticipants,
+              percentile: Number(
+                ((me.rank / Math.max(1, totalParticipants)) * 100).toFixed(1),
+              ),
+              solved: me.submissions.filter((s) => s.status === 10).length,
+              totalQuestions: timeBreakdown.length,
+              wrongAttempts: timeBreakdown.reduce((sum, t) => sum + t.myWAs, 0),
+              weaknesses: weaknessTags.map((w) => w.tag),
+            }}
             style={{ animationDelay: "240ms" }}
           />
         </div>

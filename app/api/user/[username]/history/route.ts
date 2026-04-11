@@ -25,22 +25,18 @@ export interface HistoryPayload {
   username: string;
   entries: ContestHistoryEntry[];
   currentRating: number | null;
-  consistencyScore: number | null; // std dev of percentile over last 10 attended
   peakRating: number | null;
   totalContests: number;
+  biggestJump: number | null; // max positive delta ever
+  totalSolved: number; // sum of problemsSolved across all contests
+  averageRank: number | null; // mean rank over last 10 contests
 }
 
 function titleToSlug(title: string): string {
   return title.toLowerCase().replace(/\s+/g, "-");
 }
 
-function stdDev(values: number[]): number {
-  if (values.length < 2) return 0;
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance =
-    values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
-  return +Math.sqrt(variance).toFixed(2);
-}
+// Removed stdDev — no longer needed for consistency score
 
 export async function GET(
   _req: NextRequest,
@@ -78,9 +74,11 @@ export async function GET(
       username,
       entries: [],
       currentRating: null,
-      consistencyScore: null,
       peakRating: null,
       totalContests: 0,
+      biggestJump: null,
+      totalSolved: 0,
+      averageRank: null,
     } satisfies HistoryPayload);
   }
 
@@ -115,25 +113,36 @@ export async function GET(
     };
   });
 
-  // Consistency score = std dev of (rank / total) * 100 across last 10
-  // LeetCode GraphQL doesn't return totalParticipants per contest, so we
-  // use `rank` only for the std-dev of raw rank (a reasonable proxy).
-  // If a future GraphQL change exposes totals, update here.
-  const last10 = entries.slice(-10).filter((e) => e.rank > 0);
-  const ranks = last10.map((e) => e.rank);
-  const consistencyScore = ranks.length >= 2 ? stdDev(ranks) : null;
-
+  // ── New stats ──────────────────────────────────────────────────────────────
   const ratings = entries.map((e) => e.rating).filter((r) => r > 0);
   const currentRating = ratings.length > 0 ? ratings[ratings.length - 1] : null;
   const peakRating = ratings.length > 0 ? Math.max(...ratings) : null;
+
+  // Biggest Jump: maximum positive delta ever achieved
+  const deltas = entries.map((e) => e.delta).filter((d): d is number => d !== null);
+  const biggestJump = deltas.length > 0 ? Math.max(...deltas) : null;
+
+  // Total Solved: sum of problemsSolved across all attended contests
+  const totalSolved = entries.reduce((sum, e) => sum + e.problemsSolved, 0);
+
+  // Average Rank: mean rank over last 10 attended contests
+  const last10 = entries.slice(-10).filter((e) => e.rank > 0);
+  const averageRank =
+    last10.length > 0
+      ? +(
+          last10.reduce((sum, e) => sum + e.rank, 0) / last10.length
+        ).toFixed(0)
+      : null;
 
   const payload: HistoryPayload = {
     username,
     entries,
     currentRating,
-    consistencyScore,
     peakRating,
     totalContests: entries.length,
+    biggestJump,
+    totalSolved,
+    averageRank,
   };
 
   // Cache 30 min

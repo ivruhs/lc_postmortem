@@ -50,13 +50,13 @@ export default function ComparePageClient({
       fetch(`/api/contest/${slug}/rating?user=${encodeURIComponent(user1)}`)
         .then((r) => r.json())
         .then(setRating1)
-        .catch(() => {});
+        .catch(() => { });
     }
     if (!rating2) {
       fetch(`/api/contest/${slug}/rating?user=${encodeURIComponent(user2)}`)
         .then((r) => r.json())
         .then(setRating2)
-        .catch(() => {});
+        .catch(() => { });
     }
   }, []);
 
@@ -352,6 +352,12 @@ function RatingCard({
           </div>
         )}
       </div>
+      <p
+        className="font-mono text-[10px] mt-3"
+        style={{ color: "var(--text-3)" }}
+      >
+        Probable values. Final rating can vary by approximately ±10.
+      </p>
     </div>
   );
 }
@@ -544,7 +550,7 @@ function RankGapExplanation({
         if (Math.abs(timeDiff) > 5) {
           return {
             label: t1.question.title,
-            explanation: `${timeDiff > 0 ? user1 : user2} was ${Math.abs(timeDiff).toFixed(1)} min slower — costs ~${Math.abs(t1.rankPositionsLost ?? t2.rankPositionsLost ?? 0)} rank positions`,
+            explanation: `${timeDiff > 0 ? user1 : user2} was ${Math.abs(timeDiff).toFixed(1)} min slower`,
             impact: "medium" as const,
           };
         }
@@ -778,6 +784,12 @@ function FirstBlood({
     <div className="card-inner text-center mt-4" style={{ borderColor: color }}>
       <p className="font-mono text-sm font-semibold" style={{ color }}>
         {text}
+      </p>
+      <p
+        className="font-mono text-[10px] mt-1"
+        style={{ color: "var(--text-3)" }}
+      >
+        (First Blood means who got the first accepted submission earlier.)
       </p>
     </div>
   );

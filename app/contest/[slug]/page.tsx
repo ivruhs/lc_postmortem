@@ -1,5 +1,5 @@
 // app/contest/[slug]/page.tsx
-import { redis } from "@/lib/redis";
+import { getCompressed } from "@/lib/redis";
 import { computeContestAnalysis, ContestAnalysis } from "@/lib/compute";
 import { ContestDataset } from "@/types";
 import { redirect } from "next/navigation";
@@ -23,24 +23,18 @@ export default async function ContestResultsPage({
     redirect(`/?error=user_not_found&slug=${encodeURIComponent(slug)}&username=`);
   }
 
-  // Try exact first, then sampled
-  let datasetRaw: string | null = null;
+  // Try exact first, then sampled (handles both compressed and legacy data)
   let dataset: ContestDataset | null = null;
 
   try {
-    const exactRaw = await redis.get(`contest:${slug}:full`);
-    const sampledRaw = await redis.get(`contest:${slug}:sampled`);
-
-    datasetRaw = (exactRaw || sampledRaw) as string | null;
-
-    if (!datasetRaw) {
-      redirect(`/?error=not_found&slug=${encodeURIComponent(slug)}`);
+    dataset = await getCompressed<ContestDataset>(`contest:${slug}:full`);
+    if (!dataset) {
+      dataset = await getCompressed<ContestDataset>(`contest:${slug}:sampled`);
     }
 
-    dataset =
-      typeof datasetRaw === "string"
-        ? JSON.parse(datasetRaw)
-        : (datasetRaw as unknown as ContestDataset);
+    if (!dataset) {
+      redirect(`/?error=not_found&slug=${encodeURIComponent(slug)}`);
+    }
   } catch (err: any) {
     if (err?.digest?.startsWith("NEXT_REDIRECT")) throw err;
     console.error("Failed to load dataset:", err);
@@ -73,17 +67,8 @@ export default async function ContestResultsPage({
     );
   }
 
-  // Cache the result
-  try {
-    await redis.set(
-      `contest:${slug}:result:${username.toLowerCase()}`,
-      JSON.stringify(analysis),
-      { ex: 60 * 60 * 24 * 7 }
-    );
-  } catch (err) {
-    console.error("Failed to cache analysis result:", err);
-    // Non-fatal — continue
-  }
+  // Dead result cache removed — it was written but never read.
+  // The analysis is computed fresh each request from the compressed dataset.
 
   return <ResultsPageClient analysis={analysis} slug={slug} username={username} />;
 }

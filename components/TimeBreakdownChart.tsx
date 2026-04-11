@@ -43,7 +43,11 @@ const CustomTooltip = ({ active, payload, label }: any) => {
         {entry?.fullName || label}
       </p>
       {payload.map((p: any) => (
-        <p key={p.name} className="flex justify-between gap-4" style={{ color: p.color }}>
+        <p
+          key={p.name}
+          className="flex justify-between gap-4"
+          style={{ color: p.color }}
+        >
           <span>{p.name}</span>
           <span className="font-semibold">
             {p.value !== null ? `${p.value}m` : "DNF"}
@@ -51,8 +55,12 @@ const CustomTooltip = ({ active, payload, label }: any) => {
         </p>
       ))}
       {entry?.myWAs > 0 && (
-        <p className="mt-1.5 pt-1.5" style={{ color: "var(--red)", borderTop: "1px solid var(--border)" }}>
-          {entry.myWAs} wrong attempt{entry.myWAs > 1 ? "s" : ""} (−{entry.myWAs * 5}m penalty)
+        <p
+          className="mt-1.5 pt-1.5"
+          style={{ color: "var(--red)", borderTop: "1px solid var(--border)" }}
+        >
+          {entry.myWAs} wrong attempt{entry.myWAs > 1 ? "s" : ""} (−
+          {entry.myWAs * 5}m penalty)
         </p>
       )}
       {entry?.rankPositionsLost > 0 && (
@@ -181,7 +189,7 @@ export default function TimeBreakdownChart({ timeBreakdown }: Props) {
 
       {/* Per-problem stats table */}
       <div
-        className="mt-6 rounded-lg overflow-hidden"
+        className="mt-6 rounded-lg overflow-hidden mobile-scroll"
         style={{ border: "1px solid var(--border)" }}
       >
         <table className="w-full font-mono text-xs">
@@ -197,10 +205,40 @@ export default function TimeBreakdownChart({ timeBreakdown }: Props) {
               ].map((h) => (
                 <th
                   key={h}
-                  className="text-left px-3 py-2.5 uppercase tracking-widest"
-                  style={{ color: "var(--text-3)", fontWeight: 500, fontSize: "10px" }}
+                  className={`text-left px-3 py-2.5 uppercase tracking-widest ${
+                    h === "Your Time" ? "relative group cursor-help" : ""
+                  }`}
+                  style={{
+                    color: "var(--text-3)",
+                    fontWeight: 500,
+                    fontSize: "10px",
+                  }}
                 >
-                  {h}
+                  <span
+                    className={
+                      h === "Your Time"
+                        ? "border-b border-dashed border-[var(--text-3)] pb-0.5"
+                        : ""
+                    }
+                  >
+                    {h}
+                  </span>
+
+                  {/* Tooltip that only appears for 'Your Time' */}
+                  {h === "Your Time" && (
+                    <div
+                      // 👇 CHANGED: top-full mt-2 z-50
+                      className="absolute top-full left-3 mt-2 hidden group-hover:block w-48 p-2 rounded-md shadow-lg z-50 text-[10px] normal-case tracking-normal font-normal"
+                      style={{
+                        background: "var(--surface-2)",
+                        color: "var(--text-2)",
+                        border: "1px solid var(--border-2)",
+                      }}
+                    >
+                      Effective leaderboard time. Includes +5 minute penalty for
+                      every Wrong Answer.
+                    </div>
+                  )}
                 </th>
               ))}
             </tr>
@@ -217,10 +255,14 @@ export default function TimeBreakdownChart({ timeBreakdown }: Props) {
                   className="transition-colors"
                   style={{
                     borderTop: "1px solid var(--border)",
-                    background: i % 2 === 0 ? "transparent" : "var(--surface-2)",
+                    background:
+                      i % 2 === 0 ? "transparent" : "var(--surface-2)",
                   }}
                 >
-                  <td className="px-3 py-2.5" style={{ color: "var(--text-2)" }}>
+                  <td
+                    className="px-3 py-2.5"
+                    style={{ color: "var(--text-2)" }}
+                  >
                     Q{i + 1} · {item.question.title}
                   </td>
                   <td
@@ -238,12 +280,18 @@ export default function TimeBreakdownChart({ timeBreakdown }: Props) {
                       ? "DNF"
                       : `${(item.myTime / 60).toFixed(1)}m`}
                   </td>
-                  <td className="px-3 py-2.5" style={{ color: "var(--text-3)" }}>
+                  <td
+                    className="px-3 py-2.5"
+                    style={{ color: "var(--text-3)" }}
+                  >
                     {item.median !== null
                       ? `${(item.median / 60).toFixed(1)}m`
                       : "—"}
                   </td>
-                  <td className="px-3 py-2.5" style={{ color: "var(--text-3)" }}>
+                  <td
+                    className="px-3 py-2.5"
+                    style={{ color: "var(--text-3)" }}
+                  >
                     {item.p75 !== null ? `${(item.p75 / 60).toFixed(1)}m` : "—"}
                   </td>
                   <td
@@ -254,9 +302,12 @@ export default function TimeBreakdownChart({ timeBreakdown }: Props) {
                   >
                     {item.myWAs > 0 ? `${item.myWAs} WA` : "—"}
                   </td>
-                  <td className="px-3 py-2.5" style={{ color: "var(--text-3)" }}>
+                  <td
+                    className="px-3 py-2.5"
+                    style={{ color: "var(--text-3)" }}
+                  >
                     {item.rankPositionsLost !== null &&
-                      item.rankPositionsLost > 0
+                    item.rankPositionsLost > 0
                       ? `~${item.rankPositionsLost}`
                       : "—"}
                   </td>

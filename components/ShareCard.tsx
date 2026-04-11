@@ -14,7 +14,7 @@ export default function ShareCard({ analysis, slug, username }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
 
-  const { me, totalParticipants, isExact, timeBreakdown, whatIfData } =
+  const { me, totalParticipants, isExact, timeBreakdown, whatIfData, cohortStats } =
     analysis;
   const percentile = ((me.rank / totalParticipants) * 100).toFixed(1);
   const solved = me.submissions.filter((s) => s.status === 10).length;
@@ -23,6 +23,33 @@ export default function ShareCard({ analysis, slug, username }: Props) {
   const finMin = Math.floor(relFinish / 60);
   const finSec = relFinish % 60;
   const totalWAs = timeBreakdown.reduce((sum, t) => sum + t.myWAs, 0);
+
+  // Derive performance grade
+  const pctNum = parseFloat(percentile);
+  const grade =
+    pctNum <= 1
+      ? { letter: "S", color: "#EF4743", bg: "rgba(239,71,67,0.12)" }
+      : pctNum <= 5
+        ? { letter: "A+", color: "#FFA116", bg: "rgba(255,161,22,0.12)" }
+        : pctNum <= 15
+          ? { letter: "A", color: "#FFA116", bg: "rgba(255,161,22,0.10)" }
+          : pctNum <= 30
+            ? { letter: "B+", color: "#43A047", bg: "rgba(67,160,71,0.10)" }
+            : pctNum <= 50
+              ? { letter: "B", color: "#43A047", bg: "rgba(67,160,71,0.08)" }
+              : { letter: "C", color: "#8f7651", bg: "rgba(143,118,81,0.10)" };
+
+  // Per-problem fastest/slowest classification
+  const fastCount = timeBreakdown.filter(
+    (t) => t.myTime !== null && t.median !== null && t.myTime <= t.median,
+  ).length;
+  const slowCount = timeBreakdown.filter(
+    (t) => t.myTime !== null && t.p75 !== null && t.myTime > t.p75,
+  ).length;
+
+  const contestTitle = slug
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 
   async function download() {
     if (!cardRef.current) return;
@@ -48,50 +75,62 @@ export default function ShareCard({ analysis, slug, username }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Downloadable card (1200×630 OG standard) */}
+      {/* Downloadable card — dark premium design (1200×630 OG standard) */}
       <div
         ref={cardRef}
         style={{
-          width: 600, // rendered at 600px, html2canvas scale:2 → 1200px PNG
-          height: 315, // rendered at 315px, exported at 630px
-          background: "#0a0a0c",
-          borderRadius: 12,
+          width: 600,
+          height: 315,
+          background: "linear-gradient(135deg, #0a0a0c 0%, #14141a 50%, #0d0d11 100%)",
+          borderRadius: 14,
           padding: 0,
           display: "flex",
           flexDirection: "column",
-          fontFamily: "'JetBrains Mono', monospace",
+          fontFamily: "'Space Mono', 'SF Mono', monospace",
           overflow: "hidden",
           position: "relative",
-          border: "1px solid #1e1e24",
+          border: "1px solid rgba(255,255,255,0.06)",
         }}
       >
-        {/* Background dot grid texture */}
+        {/* Ambient glow spots */}
         <div
           style={{
             position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "radial-gradient(circle, #1e1e24 1px, transparent 1px)",
-            backgroundSize: "20px 20px",
-            opacity: 0.5,
+            top: -40,
+            right: -40,
+            width: 180,
+            height: 180,
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(255,161,22,0.08) 0%, transparent 70%)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            bottom: -30,
+            left: -30,
+            width: 140,
+            height: 140,
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(47,126,151,0.06) 0%, transparent 70%)",
           }}
         />
 
-        {/* Top gradient accent bar */}
+        {/* Top accent bar */}
         <div
           style={{
-            height: 4,
-            background: "linear-gradient(90deg, #e5a00d, #f87171, #7dd3fc)",
+            height: 3,
+            background: "linear-gradient(90deg, #FFA116, #EF4743, #2f7e97, #FFA116)",
             position: "relative",
             zIndex: 1,
           }}
         />
 
-        {/* Content area */}
+        {/* Content */}
         <div
           style={{
             flex: 1,
-            padding: "24px 28px 20px",
+            padding: "20px 24px 16px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
@@ -99,7 +138,7 @@ export default function ShareCard({ analysis, slug, username }: Props) {
             zIndex: 1,
           }}
         >
-          {/* Top section */}
+          {/* Row 1: Brand + Contest + Grade */}
           <div
             style={{
               display: "flex",
@@ -107,111 +146,172 @@ export default function ShareCard({ analysis, slug, username }: Props) {
               alignItems: "flex-start",
             }}
           >
-            {/* Left: Brand + User */}
             <div>
               <p
                 style={{
-                  fontSize: 9,
-                  letterSpacing: "0.15em",
+                  fontSize: 8,
+                  letterSpacing: "0.2em",
                   textTransform: "uppercase",
-                  color: "#6b6760",
-                  marginBottom: 6,
+                  color: "rgba(255,255,255,0.3)",
+                  marginBottom: 4,
                 }}
               >
-                LC Post-Mortem
+                LeetCode Contest · Post-Mortem
               </p>
               <p
                 style={{
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: 700,
-                  color: "#e8e6e3",
+                  color: "#ffffff",
                   letterSpacing: "-0.02em",
                   lineHeight: 1.2,
                 }}
               >
                 {username}
               </p>
-              <p style={{ fontSize: 11, color: "#6b6760", marginTop: 4 }}>
-                {slug
-                  .replace(/-/g, " ")
-                  .replace(/\b\w/g, (c) => c.toUpperCase())}
+              <p
+                style={{
+                  fontSize: 10,
+                  color: "rgba(255,255,255,0.4)",
+                  marginTop: 3,
+                }}
+              >
+                {contestTitle}
               </p>
             </div>
 
-            {/* Right: Rank */}
-            <div style={{ textAlign: "right" }}>
-              <p
+            {/* Grade badge */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 3,
+              }}
+            >
+              <div
                 style={{
-                  fontSize: 9,
-                  letterSpacing: "0.15em",
+                  width: 48,
+                  height: 48,
+                  borderRadius: 10,
+                  background: grade.bg,
+                  border: `1px solid ${grade.color}33`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 22,
+                    fontWeight: 800,
+                    color: grade.color,
+                    lineHeight: 1,
+                  }}
+                >
+                  {grade.letter}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: 7,
+                  color: "rgba(255,255,255,0.3)",
                   textTransform: "uppercase",
-                  color: "#6b6760",
-                  marginBottom: 4,
+                  letterSpacing: "0.1em",
                 }}
               >
-                Global Rank
-              </p>
-              <p
-                style={{
-                  fontSize: 32,
-                  fontWeight: 700,
-                  color: "#e5a00d",
-                  lineHeight: 1,
-                }}
-              >
-                #{me.rank.toLocaleString()}
-              </p>
-              <p style={{ fontSize: 10, color: "#6b6760", marginTop: 4 }}>
-                of {totalParticipants.toLocaleString()} · Top {percentile}%
-              </p>
+                Grade
+              </span>
             </div>
           </div>
 
-          {/* Stats row */}
+          {/* Row 2: Rank + Percentile highlight */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              gap: 12,
+              margin: "2px 0",
+            }}
+          >
+            <span
+              style={{
+                fontSize: 36,
+                fontWeight: 800,
+                color: "#FFA116",
+                lineHeight: 1,
+                letterSpacing: "-0.03em",
+              }}
+            >
+              #{me.rank.toLocaleString()}
+            </span>
+            <span
+              style={{
+                fontSize: 12,
+                color: "rgba(255,255,255,0.35)",
+              }}
+            >
+              / {totalParticipants.toLocaleString()} — Top {percentile}%
+            </span>
+          </div>
+
+          {/* Row 3: Stats grid */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
-              gap: 8,
+              gridTemplateColumns: "repeat(6, 1fr)",
+              gap: 6,
             }}
           >
             {[
-              { label: "Score", value: `${me.score}` },
-              { label: "Solved", value: `${solved}/${totalQ}` },
+              { label: "Score", value: `${me.score}`, color: "#fff" },
+              { label: "Solved", value: `${solved}/${totalQ}`, color: solved === totalQ ? "#43A047" : "#fff" },
               {
-                label: "Finish",
-                value: `${finMin}m ${String(finSec).padStart(2, "0")}s`,
+                label: totalWAs > 0 ? "Effective" : "Finish",
+                value: `${finMin}:${String(finSec).padStart(2, "0")}`,
+                color: "#fff",
               },
               {
                 label: "Penalty",
                 value: totalWAs > 0 ? `${totalWAs} WA` : "Clean",
+                color: totalWAs > 0 ? "#EF4743" : "#43A047",
               },
-            ].map(({ label, value }) => (
+              {
+                label: "Fast",
+                value: `${fastCount}Q`,
+                color: fastCount > 0 ? "#43A047" : "rgba(255,255,255,0.4)",
+              },
+              {
+                label: "Slow",
+                value: `${slowCount}Q`,
+                color: slowCount > 0 ? "#FFA116" : "rgba(255,255,255,0.4)",
+              },
+            ].map(({ label, value, color }) => (
               <div
                 key={label}
                 style={{
-                  background: "#101014",
-                  border: "1px solid #1e1e24",
+                  background: "rgba(255,255,255,0.03)",
+                  border: "1px solid rgba(255,255,255,0.06)",
                   borderRadius: 6,
-                  padding: "8px 10px",
+                  padding: "6px 8px",
                 }}
               >
                 <p
                   style={{
-                    fontSize: 8,
-                    letterSpacing: "0.1em",
+                    fontSize: 7,
+                    letterSpacing: "0.12em",
                     textTransform: "uppercase",
-                    color: "#6b6760",
-                    marginBottom: 3,
+                    color: "rgba(255,255,255,0.3)",
+                    marginBottom: 2,
                   }}
                 >
                   {label}
                 </p>
                 <p
                   style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: "#e8e6e3",
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color,
                   }}
                 >
                   {value}
@@ -220,23 +320,28 @@ export default function ShareCard({ analysis, slug, username }: Props) {
             ))}
           </div>
 
-          {/* Problem timeline bars */}
+          {/* Row 4: Problem bars + watermark */}
           <div>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div style={{ display: "flex", gap: 4, marginBottom: 6 }}>
               {timeBreakdown.map((item, i) => {
-                const solved = item.myTime !== null;
+                const isSolved = item.myTime !== null;
                 const isSlow =
                   item.p75 !== null &&
                   item.myTime !== null &&
                   item.myTime > item.p75;
-                const timeStr = solved
-                  ? `${(item.myTime! / 60).toFixed(1)}m`
+                const timeStr = isSolved
+                  ? `${(item.myTime! / 60).toFixed(0)}m`
                   : "DNF";
 
-                // Bar height proportional to time (max 90min)
-                const barHeight = solved
-                  ? Math.max(12, Math.min(48, (item.myTime! / 5400) * 48))
-                  : 48;
+                const barHeight = isSolved
+                  ? Math.max(14, Math.min(36, (item.myTime! / 5400) * 36))
+                  : 36;
+
+                const barColor = isSolved
+                  ? isSlow
+                    ? "#FFA116"
+                    : "#43A047"
+                  : "#EF4743";
 
                 return (
                   <div
@@ -246,27 +351,16 @@ export default function ShareCard({ analysis, slug, username }: Props) {
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
-                      gap: 4,
+                      gap: 3,
                     }}
                   >
-                    {/* Time bar */}
                     <div
                       style={{
                         width: "100%",
                         height: barHeight,
-                        background: solved
-                          ? isSlow
-                            ? "rgba(229, 160, 13, 0.25)"
-                            : "rgba(52, 211, 153, 0.2)"
-                          : "rgba(248, 113, 113, 0.15)",
+                        background: `${barColor}18`,
                         borderRadius: 4,
-                        border: `1px solid ${
-                          solved
-                            ? isSlow
-                              ? "rgba(229, 160, 13, 0.3)"
-                              : "rgba(52, 211, 153, 0.2)"
-                            : "rgba(248, 113, 113, 0.2)"
-                        }`,
+                        border: `1px solid ${barColor}30`,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -274,43 +368,52 @@ export default function ShareCard({ analysis, slug, username }: Props) {
                     >
                       <p
                         style={{
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: solved
-                            ? isSlow
-                              ? "#e5a00d"
-                              : "#34d399"
-                            : "#f87171",
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: barColor,
                         }}
                       >
                         {timeStr}
                       </p>
                     </div>
-                    <p style={{ fontSize: 9, color: "#6b6760" }}>Q{i + 1}</p>
+                    <p
+                      style={{
+                        fontSize: 8,
+                        color: "rgba(255,255,255,0.3)",
+                        fontWeight: 600,
+                      }}
+                    >
+                      Q{i + 1}
+                    </p>
                   </div>
                 );
               })}
             </div>
 
-            {/* Watermark */}
+            {/* Footer watermark */}
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginTop: 8,
               }}
             >
               <p
                 style={{
-                  fontSize: 8,
-                  color: "#36363e",
-                  letterSpacing: "0.08em",
+                  fontSize: 7,
+                  color: "rgba(255,255,255,0.2)",
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
                 }}
               >
-                {isExact ? "EXACT DATA" : "SAMPLED"} · lc-postmortem
+                {isExact ? "Exact data" : "Sampled"} · lc-postmortem
               </p>
-              <p style={{ fontSize: 8, color: "#36363e" }}>
+              <p
+                style={{
+                  fontSize: 7,
+                  color: "rgba(255,255,255,0.2)",
+                }}
+              >
                 {new Date().toLocaleDateString("en-US", {
                   month: "short",
                   day: "numeric",

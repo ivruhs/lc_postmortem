@@ -56,6 +56,7 @@ export interface ContestAnalysis {
   weaknessTags: WeaknessTag[];
   coachInsights: string[];
   whatIfData: WhatIfData;
+  fetchedAt: number; // Unix ms timestamp of when contest data was indexed
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -155,6 +156,7 @@ export function computeContestAnalysis(
     weaknessTags,
     coachInsights,
     whatIfData,
+    fetchedAt: dataset.fetchedAt,
   };
 }
 

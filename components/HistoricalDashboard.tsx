@@ -72,7 +72,9 @@ export default function HistoricalDashboard({ payload }: Props) {
     currentRating,
     peakRating,
     totalContests,
-    consistencyScore,
+    biggestJump = null,
+    totalSolved = 0,
+    averageRank = null,
   } = payload;
 
   // Chart data — keep all points for the chart, label every Nth for X axis
@@ -87,14 +89,14 @@ export default function HistoricalDashboard({ payload }: Props) {
   const minRating = Math.min(...entries.map((e) => e.rating)) - 50;
   const maxRating = Math.max(...entries.map((e) => e.rating)) + 50;
 
-  // Rating bands (approximate LeetCode bands)
+  // Rating bands — LeetCode's official badge system
+  // Knight: top 25% of rated users (≈1600–1999)
+  // Guardian: top 5% of rated users (≈2000+)
+  // Thresholds are approximate and shift with the global pool.
   const ratingBands = [
-    { min: 0, max: 1399, label: "Newbie", color: "var(--text-3)" },
-    { min: 1400, max: 1599, label: "Pupil", color: "#9bc8e5" },
-    { min: 1600, max: 1899, label: "Specialist", color: "var(--green)" },
-    { min: 1900, max: 2099, label: "Expert", color: "var(--blue)" },
-    { min: 2100, max: 2399, label: "CM", color: "var(--amber)" },
-    { min: 2400, max: 9999, label: "Master+", color: "var(--red)" },
+    { min: 0, max: 1849, label: "No Badge", color: "var(--text-primary)" },
+    { min: 1850, max: 2249, label: "Knight ⚔️", color: "#FFA116" }, // LeetCode's official Orange
+    { min: 2250, max: 9999, label: "Guardian 🛡️", color: "#EF4743" }  // LeetCode's official Red
   ];
   const currentBand = ratingBands.findLast(
     (b) => (currentRating ?? 0) >= b.min,
@@ -120,16 +122,16 @@ export default function HistoricalDashboard({ payload }: Props) {
   }
 
   return (
-    <div className="relative z-10 max-w-4xl mx-auto px-6 py-10">
+    <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       {/* Header */}
       <div className="mb-8 fade-up">
-        <Link
-          href="/"
-          className="font-mono text-xs mb-4 inline-block hover:underline"
-          style={{ color: "var(--text-3)" }}
+        <button
+          onClick={() => window.history.back()}
+          className="font-mono text-xs mb-4 inline-block hover:underline cursor-pointer"
+          style={{ color: "var(--text-3)", background: "none", border: "none", padding: 0 }}
         >
-          ← Home
-        </Link>
+          ← Back
+        </button>
         <h1 className="font-serif text-3xl font-bold mb-2">
           {username}
         </h1>
@@ -139,7 +141,7 @@ export default function HistoricalDashboard({ payload }: Props) {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-8 fade-up">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-8 fade-up">
         <StatCard
           emoji="📈"
           label="Current Rating"
@@ -161,14 +163,26 @@ export default function HistoricalDashboard({ payload }: Props) {
         />
         <StatCard
           emoji="📊"
-          label="Consistency"
+          label="Avg Rank"
+          value={averageRank !== null ? `#${averageRank.toLocaleString()}` : "—"}
+          sub="last 10 contests"
+        />
+        <StatCard
+          emoji="🚀"
+          label="Biggest Jump"
           value={
-            consistencyScore !== null
-              ? `±${consistencyScore.toLocaleString()}`
+            biggestJump !== null
+              ? `+${biggestJump.toFixed(0)}`
               : "—"
           }
-          sub="rank σ, last 10"
-          warn={consistencyScore !== null && consistencyScore > 3000}
+          sub="best rating Δ"
+          color="var(--green)"
+        />
+        <StatCard
+          emoji="🧩"
+          label="Total Solved"
+          value={String(totalSolved)}
+          sub="all-time"
         />
         {currentStreak > 1 && (
           <StatCard
@@ -230,7 +244,7 @@ export default function HistoricalDashboard({ payload }: Props) {
             <Tooltip content={<CustomTooltip />} />
 
             {/* Rating band reference lines */}
-            {[1400, 1600, 1900, 2100, 2400].map((level) =>
+            {[1400, 1600, 1800, 2000, 2200, 2400].map((level) =>
               level > minRating && level < maxRating ? (
                 <ReferenceLine
                   key={level}
@@ -266,7 +280,7 @@ export default function HistoricalDashboard({ payload }: Props) {
         <h2 className="section-title mb-5">All Contests</h2>
 
         <div
-          className="rounded-lg overflow-hidden"
+          className="rounded-lg overflow-hidden mobile-scroll"
           style={{ border: "1px solid var(--border)" }}
         >
           <table className="w-full font-mono text-xs">

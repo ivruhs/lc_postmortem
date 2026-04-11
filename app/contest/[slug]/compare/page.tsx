@@ -3,7 +3,7 @@
 // Server component: loads both users from Redis dataset, computes side-by-side analysis.
 
 import { notFound, redirect } from "next/navigation";
-import { redis } from "@/lib/redis";
+import { redis, getCompressed } from "@/lib/redis";
 import { computeContestAnalysis } from "@/lib/compute";
 import { ContestDataset } from "@/types";
 import { RatingData } from "@/app/api/contest/[slug]/rating/route";
@@ -33,14 +33,9 @@ export default async function ComparePage({ params, searchParams }: Props) {
   if (!status || status === "indexing") redirect(`/?slug=${slug}`);
 
   const dataKey = status === "ready" ? "full" : "sampled";
-  const datasetRaw = await redis.get(`contest:${slug}:${dataKey}`);
+  const dataset = await getCompressed<ContestDataset>(`contest:${slug}:${dataKey}`);
 
-  if (!datasetRaw) notFound();
-
-  const dataset: ContestDataset =
-    typeof datasetRaw === "string"
-      ? JSON.parse(datasetRaw)
-      : (datasetRaw as ContestDataset);
+  if (!dataset) notFound();
 
   // ── 2. Compute analysis for both users ────────────────────────────────────
   let analysis1: ReturnType<typeof computeContestAnalysis> | null = null;

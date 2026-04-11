@@ -11,10 +11,18 @@ export interface IndexedContest {
 
 export async function GET() {
   try {
-    const slugs = (await redis.lrange("recent:contests", 0, 19)) ?? [];
+    const keys = (await redis.keys("contest:*:status")) ?? [];
 
-    // De-duplicate (list may have repeats)
-    const unique = [...new Set(slugs)];
+    // Extract slugs from keys like "contest:weekly-contest-430:status"
+    const unique = keys.map((key) => key.split(":")[1]);
+
+    // Sort descending by putting higher numbers first, or just alphabetically descending
+    unique.sort((a, b) => {
+      const [, aType, aNum] = a.match(/(weekly|biweekly)-contest-(\d+)/) || [];
+      const [, bType, bNum] = b.match(/(weekly|biweekly)-contest-(\d+)/) || [];
+      if (aNum && bNum) return parseInt(bNum) - parseInt(aNum);
+      return b.localeCompare(a);
+    });
 
     // Fetch status for each
     const contests: IndexedContest[] = [];

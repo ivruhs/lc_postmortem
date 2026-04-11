@@ -95,11 +95,17 @@ export default function RankTrajectoryChart({
   isExact,
 }: Props) {
   // Solve events: which minute each problem was solved
+  // Solve events: calculate RAW minute (excluding 5-min penalties)
   const solveEventMap = new Map<number, string>();
   timeBreakdown.forEach((item, idx) => {
     if (item.myTime !== null) {
-      const minute = Math.ceil(item.myTime / 60);
-      const clamped = Math.min(minute, 90);
+      // Use your exact interface property: myWAs
+      const penaltyMinutes = item.myWAs * 5;
+
+      const effectiveMinute = Math.ceil(item.myTime / 60);
+      const rawMinute = effectiveMinute - penaltyMinutes;
+
+      const clamped = Math.max(0, Math.min(rawMinute, 90));
       solveEventMap.set(clamped, `Q${idx + 1}`);
     }
   });
@@ -119,14 +125,22 @@ export default function RankTrajectoryChart({
   const finalRank = trajectory[trajectory.length - 1];
 
   // Solve events for legend
+  // Solve events for legend
   const solveEvents = timeBreakdown
     .filter((item) => item.myTime !== null)
     .map((item, _i) => {
       const idx = timeBreakdown.indexOf(item);
+
+      // Use your exact interface property: myWAs
+      const penaltyMinutes = item.myWAs * 5;
+      const effectiveMinute = Math.ceil(item.myTime! / 60);
+      const rawMinute = effectiveMinute - penaltyMinutes;
+      const clamped = Math.max(0, Math.min(rawMinute, 90));
+
       return {
         label: `Q${idx + 1}`,
-        minute: Math.ceil(item.myTime! / 60),
-        rank: trajectory[Math.min(Math.ceil(item.myTime! / 60), 90)],
+        minute: rawMinute, // This will correctly say "at 49m" instead of "at 74m"
+        rank: trajectory[clamped],
       };
     });
 
@@ -232,6 +246,12 @@ export default function RankTrajectoryChart({
           style={{ color: "var(--text-3)" }}
         >
           Y-axis: lower = better rank
+        </span>
+        <span
+          className="font-mono text-[10px]"
+          style={{ color: "var(--text-3)" }}
+        >
+          Graph plots raw submission time (excluding penalties)
         </span>
         {!isExact && (
           <span

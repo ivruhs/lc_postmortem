@@ -30,7 +30,13 @@ export default function ProblemFunnelChart({ funnel, me }: Props) {
             className="relative overflow-hidden rounded-lg transition-all"
             style={{
               background: isSep ? "var(--amber-glow)" : "var(--surface-2)",
-              border: `1px solid ${isSep ? "rgba(229, 160, 13, 0.25)" : "var(--border)"}`,
+              border: `1px solid ${
+                isSep
+                  ? "rgba(229, 160, 13, 0.35)"
+                  : meSolved
+                    ? "rgba(31, 139, 91, 0.45)"
+                    : "rgba(199, 74, 60, 0.45)"
+              }`,
               padding: "0.875rem 1.25rem",
             }}
           >
@@ -40,9 +46,18 @@ export default function ProblemFunnelChart({ funnel, me }: Props) {
               style={{
                 width: `${barWidth}%`,
                 background: meSolved
-                  ? "rgba(52, 211, 153, 0.06)"
-                  : "rgba(248, 113, 113, 0.04)",
+                  ? "rgba(31, 139, 91, 0.24)"
+                  : "rgba(199, 74, 60, 0.2)",
                 transition: "width 800ms cubic-bezier(0.16, 1, 0.3, 1)",
+              }}
+            />
+
+            {/* Strong left accent rail so solved/unsolved stands out clearly */}
+            <div
+              className="absolute inset-y-0 left-0"
+              style={{
+                width: "4px",
+                background: meSolved ? "var(--green)" : "var(--red)",
               }}
             />
 
@@ -51,20 +66,27 @@ export default function ProblemFunnelChart({ funnel, me }: Props) {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
                     className="font-mono text-xs font-bold"
-                    style={{ color: meSolved ? "var(--green)" : "var(--red)" }}
+                    style={{
+                      color: meSolved ? "var(--green)" : "var(--red)",
+                      background: meSolved
+                        ? "rgba(31, 139, 91, 0.16)"
+                        : "rgba(199, 74, 60, 0.14)",
+                      border: `1px solid ${
+                        meSolved
+                          ? "rgba(31, 139, 91, 0.35)"
+                          : "rgba(199, 74, 60, 0.35)"
+                      }`,
+                      borderRadius: "999px",
+                      padding: "2px 8px",
+                    }}
                   >
                     {meSolved ? "✓" : "✕"} Q{i + 1}
                   </span>
-                  <span
-                    className="text-sm"
-                    style={{ color: "var(--text-2)" }}
-                  >
+                  <span className="text-sm" style={{ color: "var(--text-2)" }}>
                     {item.question.title}
                   </span>
                   {isSep && (
-                    <span className="badge badge-amber">
-                      ★ Rank Separator
-                    </span>
+                    <span className="badge badge-amber">★ Rank Separator</span>
                   )}
                 </div>
                 <span
@@ -91,7 +113,10 @@ export default function ProblemFunnelChart({ funnel, me }: Props) {
                   <span>median {(item.medianTime / 60).toFixed(1)}m</span>
                 )}
                 {!meSolved && (
-                  <span className="font-semibold" style={{ color: "var(--red)" }}>
+                  <span
+                    className="font-semibold"
+                    style={{ color: "var(--red)" }}
+                  >
                     Not solved
                   </span>
                 )}
