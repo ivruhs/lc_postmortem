@@ -74,13 +74,14 @@ export default function ShareCard({ analysis, slug, username }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 min-w-0">
       {/* Downloadable card — dark premium design (1200×630 OG standard) */}
-      <div
-        ref={cardRef}
-        style={{
-          width: 600,
-          height: 315,
+      <div className="overflow-x-auto w-full pb-2">
+        <div
+          ref={cardRef}
+          style={{
+            width: 600,
+            height: 315,
           background: "linear-gradient(135deg, #0a0a0c 0%, #14141a 50%, #0d0d11 100%)",
           borderRadius: 14,
           padding: 0,
@@ -424,8 +425,9 @@ export default function ShareCard({ analysis, slug, username }: Props) {
           </div>
         </div>
       </div>
+    </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 flex-wrap">
         <button
           className="btn-primary"
           onClick={download}

@@ -624,7 +624,7 @@ input[type="range"]::-moz-range-thumb {
 
   /* Grid columns: force single column for stats on very small screens */
   .grid.grid-cols-2 {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
   }
 }
 

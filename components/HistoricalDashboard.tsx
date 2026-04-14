@@ -199,7 +199,7 @@ export default function HistoricalDashboard({ payload }: Props) {
       <section className="card mb-8 fade-up" style={{ animationDelay: "60ms" }}>
         <h2 className="section-title mb-5">Rating History</h2>
 
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={300} minWidth={0}>
           <AreaChart
             data={chartData}
             margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
@@ -280,7 +280,7 @@ export default function HistoricalDashboard({ payload }: Props) {
         <h2 className="section-title mb-5">All Contests</h2>
 
         <div
-          className="rounded-lg overflow-hidden mobile-scroll"
+          className="rounded-lg overflow-x-auto mobile-scroll"
           style={{ border: "1px solid var(--border)" }}
         >
           <table className="w-full font-mono text-xs">

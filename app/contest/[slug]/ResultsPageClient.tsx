@@ -113,14 +113,14 @@ export default function ResultsPageClient({ analysis, slug, username }: Props) {
           className="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8 fade-up"
           style={{ animationDelay: "140ms" }}
         >
-          <section className="card lg:col-span-3">
+          <section className="card lg:col-span-3 min-w-0">
             <h2 className="section-title mb-5">What-If Simulator</h2>
             <WhatIfSimulator
               whatIfData={whatIfData}
               timeBreakdown={timeBreakdown}
             />
           </section>
-          <section className="card lg:col-span-2">
+          <section className="card lg:col-span-2 min-w-0">
             <h2 className="section-title mb-5">Score Cohort</h2>
             <CohortSection
               cohortStats={cohortStats}
@@ -148,7 +148,7 @@ export default function ResultsPageClient({ analysis, slug, username }: Props) {
           className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 fade-up"
           style={{ animationDelay: "220ms" }}
         >
-          <section className="card">
+          <section className="card min-w-0">
             <h2 className="section-title mb-5">Topic Weaknesses</h2>
             <WeaknessSummary tags={weaknessTags} />
           </section>

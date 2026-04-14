@@ -114,7 +114,7 @@ export default function TimeBreakdownChart({ timeBreakdown }: Props) {
         ))}
       </div>
 
-      <ResponsiveContainer width="100%" height={240}>
+      <ResponsiveContainer width="100%" height={240} minWidth={0}>
         <BarChart data={data} barCategoryGap="20%" barGap={2}>
           <CartesianGrid
             vertical={false}
@@ -189,7 +189,7 @@ export default function TimeBreakdownChart({ timeBreakdown }: Props) {
 
       {/* Per-problem stats table */}
       <div
-        className="mt-6 rounded-lg overflow-hidden mobile-scroll"
+        className="mt-6 rounded-lg overflow-x-auto mobile-scroll"
         style={{ border: "1px solid var(--border)" }}
       >
         <table className="w-full font-mono text-xs">

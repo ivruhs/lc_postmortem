@@ -206,8 +206,8 @@ function HomeInner() {
         }}
       />
 
-      <section className="relative max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-8 lg:gap-10 items-start">
-        <div className="flex flex-col gap-6">
+      <section className="relative max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-8 lg:gap-10 items-start w-full min-w-0">
+        <div className="flex flex-col gap-6 min-w-0">
           <div
             className="fade-up card"
             style={{
