@@ -325,7 +325,7 @@ tests/                  Vitest suites
 
 <div align="center">
 
-Built by **Subham Prasad** · [MIT License](LICENSE)
+Built by **Shubham Prasad** · [MIT License](LICENSE)
 
 <sub>No contestants were harmed in the making of this project. Their ranks, however…</sub>
 
