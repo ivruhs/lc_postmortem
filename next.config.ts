@@ -1,16 +1,23 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The modern Next.js way to handle packages with dynamic requires.
-  // This tells Turbopack/Webpack not to bundle these specific libraries.
-  serverExternalPackages: ["got-scraping", "tough-cookie"],
-
-  // API routes on Vercel Pro can run up to 60 seconds.
-  // The analyze route may need this for large exact datasets.
-  experimental: {
-    serverActions: {
-      bodySizeLimit: "2mb",
-    },
+  // got-scraping uses dynamic requires; keep it out of the bundle.
+  serverExternalPackages: ["got-scraping"],
+  // Contest snapshots are read from disk at runtime — ship them with every function.
+  outputFileTracingIncludes: {
+    "/**": ["./data/contests/**"],
+  },
+  poweredByHeader: false,
+  // Old links were /contest/:slug?username=… — keep them working.
+  async redirects() {
+    return [
+      {
+        source: "/contest/:slug",
+        has: [{ type: "query", key: "username", value: "(?<user>.+)" }],
+        destination: "/contest/:slug/u/:user",
+        permanent: true,
+      },
+    ];
   },
 };
 

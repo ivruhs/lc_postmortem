@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local scratch / one-off scripts
+    ".scratch/**",
+    ".cache/**",
+    "public/__m/**",
+    "helper_script.ts",
+    "test-checkpoint*.ts",
   ]),
 ]);
 

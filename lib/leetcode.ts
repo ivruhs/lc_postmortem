@@ -1,94 +1,153 @@
 // lib/leetcode.ts
-const LEETCODE_GRAPHQL = "https://leetcode.com/graphql";
+// Thin client for LeetCode's public GraphQL + contest-ranking endpoints.
 
-import { ContestInfo } from "../types";
+import { ContestInfo, Participant } from "../types";
+
+const LEETCODE_GRAPHQL = "https://leetcode.com/graphql";
+const UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+
+export const PAGE_SIZE = 25;
+
+/** Raised when LeetCode / Cloudflare refuses a request (403, 429, HTML challenge). */
+export class RateLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RateLimitError";
+  }
+}
 
 async function fetchLeetCode<T>(
   query: string,
   variables: Record<string, unknown>,
+  { allowPartial = false } = {},
 ): Promise<T> {
   const res = await fetch(LEETCODE_GRAPHQL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Referer: "https://leetcode.com",
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+      "User-Agent": UA,
     },
     body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(15_000),
   });
+  if (res.status === 403 || res.status === 429) {
+    throw new RateLimitError(`LeetCode GraphQL ${res.status}`);
+  }
   if (!res.ok) throw new Error(`LeetCode GraphQL error: ${res.status}`);
   const json = await res.json();
-  if (json.errors)
+  // Some queries (e.g. an unknown user) return useful nulls alongside errors.
+  if (json.errors && !(allowPartial && json.data))
     throw new Error(`GraphQL error: ${JSON.stringify(json.errors)}`);
   return json.data as T;
 }
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// ── Ranking pages ────────────────────────────────────────────────────────────
 
-export async function fetchRankingPage(contestSlug: string, page: number) {
+interface RawSubmission {
+  date: number;
+  fail_count: number;
+  status?: number;
+}
+
+interface RawRankRow {
+  username: string;
+  user_slug?: string;
+  rank: number;
+  score: number;
+  finish_time: number;
+  submissions?: Record<string, RawSubmission>;
+}
+
+interface RawRankingPage {
+  user_num: number;
+  total_rank: RawRankRow[];
+  /** Legacy (≤2025) shape kept submissions in a parallel array. */
+  submissions?: Record<string, RawSubmission>[];
+}
+
+export interface RankingPage {
+  totalParticipants: number;
+  participants: Participant[];
+}
+
+/**
+ * Parse one ranking page. Handles both the current shape (submissions nested in
+ * each row, accepted-only, 0-based `rank`) and the legacy shape (parallel
+ * `submissions` array with a `status` field).
+ *
+ * Rank is derived from the row's position, which is exact and independent of
+ * whether the API is 0- or 1-based.
+ */
+export function parseRankingPage(data: RawRankingPage, page: number): RankingPage {
+  const participants: Participant[] = data.total_rank.map((row, index) => {
+    const rawSubs = row.submissions ?? data.submissions?.[index] ?? {};
+    const submissions = Object.entries(rawSubs)
+      .map(([questionId, s]) => ({
+        problemSlug: questionId,
+        status: s.status ?? 10, // current API only lists accepted problems
+        timestamp: s.date,
+        failCount: s.fail_count ?? 0,
+      }))
+      .filter((s) => s.status === 10);
+    // `user_slug` is the unique handle (leetcode.com/u/<slug>); `username` is
+    // now a non-unique display name. Fall back for the legacy shape.
+    const handle = row.user_slug || row.username;
+    return {
+      rank: (page - 1) * PAGE_SIZE + index + 1,
+      username: handle,
+      ...(row.username && row.username !== handle
+        ? { displayName: row.username }
+        : {}),
+      score: row.score,
+      finishTime: row.finish_time,
+      submissions,
+    };
+  });
+  return { totalParticipants: data.user_num, participants };
+}
+
+/** Fetch one page of the global leaderboard. Throws RateLimitError when blocked. */
+export async function fetchRankingPage(
+  contestSlug: string,
+  page: number,
+): Promise<RankingPage> {
   const url = `https://leetcode.com/contest/api/ranking/${contestSlug}/?pagination=${page}&region=global`;
   const { gotScraping } = await import("got-scraping");
 
-  let retries = 3; // 👈 Try up to 3 times per page
+  const response = await gotScraping.get(url, {
+    responseType: "text",
+    throwHttpErrors: false,
+    timeout: { request: 20_000 },
+    headers: {
+      Referer: `https://leetcode.com/contest/${contestSlug}/ranking/`,
+      Accept: "application/json, text/javascript, */*; q=0.01",
+      "X-Requested-With": "XMLHttpRequest",
+    },
+  });
 
-  while (retries > 0) {
-    try {
-      const response = await gotScraping.get(url, {
-        responseType: "json",
-        headers: {
-          Referer: `https://leetcode.com/contest/${contestSlug}/ranking/`,
-          Accept: "application/json, text/javascript, */*; q=0.01",
-          "X-Requested-With": "XMLHttpRequest",
-          Cookie: "LEETCODE_SESSION=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9;",
-        },
-      });
-
-      const data = response.body as any;
-
-      // 1. SAFETY CHECK: If Cloudflare intercepts, throw an error to trigger a retry!
-      if (!data || !data.total_rank) {
-        throw new Error(
-          `403/429: Invalid response from LeetCode. Cloudflare WAF or Rate Limit hit.`,
-        );
-      }
-
-      // 2. PARSE THE DATA
-      const participants = data.total_rank.map((user: any, index: number) => {
-        const rawSubmissions = data.submissions[index] || {};
-        const submissions = Object.keys(rawSubmissions).map((questionId) => ({
-          problemSlug: questionId,
-          status: rawSubmissions[questionId].status,
-          timestamp: rawSubmissions[questionId].date,
-          failCount: rawSubmissions[questionId].fail_count,
-        }));
-        return {
-          rank: user.rank,
-          username: user.username,
-          score: user.score,
-          finishTime: user.finish_time,
-          submissions,
-        };
-      });
-
-      // 3. SUCCESS: Return the parsed data (This safely exits the while loop and function)
-      return { totalParticipants: data.user_num, participants };
-    } catch (error: any) {
-      retries--;
-      console.log(
-        `⚠️ Connection dropped/blocked on page ${page}. Retries left: ${retries}`,
-      );
-
-      if (retries === 0) {
-        console.error(`❌ Failed to fetch page ${page} after 3 attempts.`);
-        throw error; // If we fail 3 times, then we actually crash
-      }
-
-      // Wait 5 seconds before trying again to let the connection recover
-      await delay(5000);
-    }
+  if (response.statusCode === 403 || response.statusCode === 429) {
+    throw new RateLimitError(`Ranking page ${page}: HTTP ${response.statusCode}`);
   }
+  if (response.statusCode !== 200) {
+    throw new Error(`Ranking page ${page}: HTTP ${response.statusCode}`);
+  }
+
+  let data: RawRankingPage;
+  try {
+    data = JSON.parse(response.body as string);
+  } catch {
+    // Cloudflare challenge pages come back as HTML with a 200.
+    throw new RateLimitError(`Ranking page ${page}: non-JSON response`);
+  }
+  if (!data || !Array.isArray(data.total_rank)) {
+    throw new Error(`Ranking page ${page}: unexpected payload`);
+  }
+  return parseRankingPage(data, page);
 }
+
+// ── Contest metadata ─────────────────────────────────────────────────────────
 
 export async function fetchContestInfo(
   contestSlug: string,
@@ -101,9 +160,12 @@ export async function fetchContestInfo(
       }
     }
   `;
-  const data = await fetchLeetCode<{ contest: ContestInfo }>(query, {
+  const data = await fetchLeetCode<{ contest: ContestInfo | null }>(query, {
     contestSlug,
   });
+  if (!data.contest || !data.contest.questions?.length) {
+    throw new Error(`Contest "${contestSlug}" not found`);
+  }
   return data.contest;
 }
 
@@ -116,36 +178,108 @@ export async function fetchProblemTags(titleSlug: string) {
       }
     }
   `;
-  const data = await fetchLeetCode<any>(query, { titleSlug });
-  return data.question;
+  const data = await fetchLeetCode<{
+    question: { topicTags: { name: string }[]; difficulty: string } | null;
+  }>(query, { titleSlug });
+  return data.question ?? { topicTags: [], difficulty: "Unknown" };
 }
 
-export async function fetchUserContestHistory(username: string) {
-  const query = `
-    query userContestHistory($username: String!) {
-      userContestRankingHistory(username: $username) {
-        attended 
-        rating 
-        ranking
-        problemsSolved
-        totalProblems
-        finishTimeInSeconds
-        trendDirection
-        contest { 
-          title 
-          startTime 
-        }
-      }
-    }
-  `;
-  const data = await fetchLeetCode<any>(query, { username });
-  return data.userContestRankingHistory;
-}
-
-// Fetch tags for all 4 contest problems in parallel
+/** Fetch tags for all contest problems in parallel. */
 export async function fetchAllProblemTags(questions: ContestInfo["questions"]) {
   const tags = await Promise.all(
     questions.map((q) => fetchProblemTags(q.titleSlug)),
   );
-  return Object.fromEntries(questions.map((q, i) => [q.questionId, tags[i]]));
+  return Object.fromEntries(
+    questions.map((q, i) => [
+      q.questionId,
+      {
+        topicTags: tags[i].topicTags.map((t) => ({ name: t.name })),
+        difficulty: tags[i].difficulty,
+      },
+    ]),
+  );
+}
+
+export interface PastContest {
+  title: string;
+  titleSlug: string;
+  startTime: number;
+}
+
+/** Most recent finished contests, newest first. */
+export async function fetchPastContests(count = 10): Promise<PastContest[]> {
+  const query = `
+    query past($pageNo: Int, $numPerPage: Int) {
+      pastContests(pageNo: $pageNo, numPerPage: $numPerPage) {
+        data { title titleSlug startTime }
+      }
+    }
+  `;
+  const data = await fetchLeetCode<{ pastContests: { data: PastContest[] } }>(
+    query,
+    { pageNo: 1, numPerPage: count },
+  );
+  return data.pastContests.data;
+}
+
+// ── User history ─────────────────────────────────────────────────────────────
+
+export interface RawHistoryEntry {
+  attended: boolean;
+  rating: number;
+  ranking: number;
+  problemsSolved: number;
+  totalProblems: number;
+  finishTimeInSeconds: number;
+  trendDirection: string;
+  contest: { title: string; startTime: number };
+}
+
+export interface UserContestProfile {
+  history: RawHistoryEntry[] | null;
+  ranking: {
+    rating: number;
+    globalRanking: number;
+    totalParticipants: number;
+    topPercentage: number;
+    attendedContestsCount: number;
+    badge: { name: string } | null;
+  } | null;
+  avatar: string | null;
+  realName: string | null;
+  exists: boolean;
+}
+
+export async function fetchUserContestProfile(
+  username: string,
+): Promise<UserContestProfile> {
+  const query = `
+    query userContest($username: String!) {
+      matchedUser(username: $username) {
+        username
+        profile { userAvatar realName }
+      }
+      userContestRanking(username: $username) {
+        rating globalRanking totalParticipants topPercentage attendedContestsCount
+        badge { name }
+      }
+      userContestRankingHistory(username: $username) {
+        attended rating ranking problemsSolved totalProblems
+        finishTimeInSeconds trendDirection
+        contest { title startTime }
+      }
+    }
+  `;
+  const data = await fetchLeetCode<{
+    matchedUser: { profile: { userAvatar: string; realName: string } } | null;
+    userContestRanking: UserContestProfile["ranking"];
+    userContestRankingHistory: RawHistoryEntry[] | null;
+  }>(query, { username }, { allowPartial: true });
+  return {
+    exists: data.matchedUser !== null,
+    avatar: data.matchedUser?.profile?.userAvatar ?? null,
+    realName: data.matchedUser?.profile?.realName || null,
+    ranking: data.userContestRanking ?? null,
+    history: data.userContestRankingHistory ?? null,
+  };
 }

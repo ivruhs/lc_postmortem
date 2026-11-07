@@ -1,69 +1,73 @@
-// app/api/admin/index/route.ts
-// Triggers full indexing for a contest. Requires ADMIN_SECRET.
-// Sampling mode removed — we always fetch complete data.
-
+// POST /api/admin/index { slug } — index a contest in the background.
+//
+// Indexing takes ~5 minutes, so this only works on a long-running server
+// (`next start` / `next dev`). On serverless hosts, run `npm run index` locally
+// and commit the snapshot instead — that's the free, zero-infrastructure path.
 import { NextRequest, NextResponse } from "next/server";
-import { redis } from "@/lib/redis";
+import { isAdmin } from "@/lib/admin";
+import {
+  getContestSummary,
+  getIndexProgress,
+  isRedisConfigured,
+  isValidSlug,
+  saveDataset,
+  setIndexProgress,
+} from "@/lib/storage";
 
 export async function POST(req: NextRequest) {
-    const secret = req.headers.get("x-admin-secret");
-    if (!secret || secret !== process.env.ADMIN_SECRET) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { slug: raw } = (await req.json().catch(() => ({}))) as { slug?: string };
+  const slug = raw?.trim().toLowerCase() ?? "";
+  if (!isValidSlug(slug)) {
+    return NextResponse.json({ error: "Use a slug like weekly-contest-526" }, { status: 400 });
+  }
+  if (await getContestSummary(slug)) {
+    return NextResponse.json({ ok: true, message: `${slug} is already indexed.` });
+  }
+  if (process.env.VERCEL && !isRedisConfigured()) {
+    return NextResponse.json(
+      { error: `Serverless deployments can't index in the background. Run \`npm run index -- ${slug}\` locally and commit data/contests/.` },
+      { status: 409 },
+    );
+  }
+  const current = await getIndexProgress(slug);
+  if (current?.state === "indexing" && Date.now() - current.updatedAt < 120_000) {
+    return NextResponse.json({ ok: true, message: "Already indexing." });
+  }
 
+  await setIndexProgress(slug, { state: "indexing", page: 0, total: 0, pct: 0, updatedAt: Date.now() });
+
+  void (async () => {
     try {
-        const { slug } = (await req.json()) as { slug: string };
-
-        if (!slug?.trim()) {
-            return NextResponse.json(
-                { error: "Contest slug is required" },
-                { status: 400 },
-            );
-        }
-
-        const contestSlug = slug.trim().toLowerCase();
-
-        // Verify the contest exists on LeetCode
-        try {
-            const { fetchContestInfo } = await import("@/lib/leetcode");
-            await fetchContestInfo(contestSlug);
-        } catch {
-            return NextResponse.json(
-                { error: `Contest "${contestSlug}" not found on LeetCode.` },
-                { status: 404 },
-            );
-        }
-
-        // Check if already indexing
-        const currentStatus = await redis.get(`contest:${contestSlug}:status`);
-        if (currentStatus === "indexing") {
-            return NextResponse.json({
-                ok: true,
-                message: "Already indexing. Check progress below.",
-            });
-        }
-
-        await redis.set(`contest:${contestSlug}:status`, "indexing");
-
-        // Run full indexing (fire-and-forget)
-        const { indexContest } = await import("@/worker/cron-indexer");
-        indexContest(contestSlug).catch((err) => {
-            console.error(`[admin] Full index failed for ${contestSlug}:`, err);
-            try {
-                redis.del(`contest:${contestSlug}:status`);
-                redis.del(`contest:${contestSlug}:indexProgress`);
-            } catch {}
-        });
-
-        return NextResponse.json({
-            ok: true,
-            message: `Full indexing started for ${contestSlug}. Takes 5-15 minutes.`,
-        });
-    } catch (err: any) {
-        console.error("[admin/index] Error:", err);
-        return NextResponse.json(
-            { error: err.message || "Internal error" },
-            { status: 500 },
-        );
+      const { indexContest } = await import("@/worker/indexer");
+      let last = 0;
+      const ds = await indexContest(slug, {
+        onProgress: ({ done, total }) => {
+          if (Date.now() - last < 2000 && done !== total) return;
+          last = Date.now();
+          void setIndexProgress(slug, {
+            state: "indexing",
+            page: done,
+            total,
+            pct: Math.round((done / total) * 100),
+            updatedAt: Date.now(),
+          });
+        },
+      });
+      await saveDataset(slug, ds, process.env.VERCEL ? "redis" : "file");
+      await setIndexProgress(slug, null);
+    } catch (err) {
+      console.error(`[admin/index] ${slug} failed:`, err);
+      await setIndexProgress(slug, {
+        state: "failed",
+        page: 0,
+        total: 0,
+        pct: 0,
+        error: (err as Error).message,
+        updatedAt: Date.now(),
+      });
     }
+  })();
+
+  return NextResponse.json({ ok: true, message: `Indexing ${slug}. This takes about 5 minutes.` });
 }

@@ -7,31 +7,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "index:weekly": "tsx worker/cron-indexer.ts weekly",
-    "index:biweekly": "tsx worker/cron-indexer.ts biweekly",
-    "index:manual": "tsx worker/cron-indexer.ts",
-    "migrate:compress": "tsx worker/migrate-compress.ts"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "index": "tsx --env-file-if-exists=.env.local worker/index-cli.ts"
   },
   "dependencies": {
-    "@google/genai": "^1.49.0",
     "@upstash/redis": "^1.37.0",
-    "bullmq": "^5.71.1",
-    "date-fns": "^4.1.0",
     "got-scraping": "^4.2.1",
-    "html2canvas": "^1.4.1",
-    "ioredis": "^5.10.1",
-    "lodash": "^4.17.23",
     "next": "^16.2.3",
-    "pako": "^2.1.0",
     "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "recharts": "^3.8.1"
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/lodash": "^4.17.24",
     "@types/node": "^20",
-    "@types/pako": "^2.0.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
@@ -39,6 +28,7 @@
     "eslint-config-next": "16.2.1",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

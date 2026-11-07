@@ -1,481 +1,230 @@
-"use client";
+import Link from "next/link";
+import { listContests } from "@/lib/storage";
+import { loadAnalysis, loadDataset } from "@/lib/data";
+import { computeShowcase } from "@/lib/showcase";
+import { contestLabel, fmtDate, fmtInt, shortContest, userPath } from "@/lib/format";
+import AnalyzeForm from "@/components/AnalyzeForm";
+import FlightPath from "@/components/charts/FlightPath";
+import CaseFileCard from "@/components/CaseFileCard";
+import Stamp from "@/components/ui/Stamp";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+export const revalidate = 3600;
 
-interface IndexedContest {
-  slug: string;
-  status: "ready" | "sampled" | "indexing";
-}
+const CONTENTS = [
+  ["Vital signs", "your rank at every minute, on ECG paper"],
+  ["Cause of death", "every mistake, ranked by the places it cost"],
+  ["Resuscitation", "flip a switch, get the exact alternate rank"],
+  ["The evidence", "each problem vs. the whole field"],
+  ["Witnesses", "the people who scored exactly what you did"],
+  ["Coroner's notes", "plain-language findings and what to practise next"],
+] as const;
 
-function HomeInner() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const [slug, setSlug] = useState("");
-  const [username, setUsername] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [indexedContests, setIndexedContests] = useState<IndexedContest[]>([]);
-
-  const errorType = searchParams.get("error");
-  const errorSlug = searchParams.get("slug");
-  const errorUser = searchParams.get("username");
-  const indexing = searchParams.get("indexing");
-  const indexSlug = searchParams.get("indexSlug");
-
-  const [indexProgress, setIndexProgress] = useState<{
-    pct: number;
-    page: number;
-    total: number;
-  } | null>(null);
-
-  useEffect(() => {
-    fetch("/api/recent-contests")
-      .then((r) => r.json())
-      .then((data) => setIndexedContests(data.contests ?? []))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (indexing !== "1" || !indexSlug) return;
-    setSlug(indexSlug);
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch(`/api/contest/${indexSlug}/status`);
-        const data = await res.json();
-        if (data.status === "ready" || data.status === "sampled") {
-          clearInterval(interval);
-          const u = searchParams.get("username") || username;
-          router.push(
-            `/contest/${indexSlug}?username=${encodeURIComponent(u)}`,
-          );
-          return;
-        }
-        if (data.progress) setIndexProgress(data.progress);
-      } catch {}
-    }, 2000);
-    return () => clearInterval(interval);
-  }, [indexing, indexSlug, router, searchParams, username]);
-
-  function getErrorMessage(): string | null {
-    if (!errorType) return null;
-    switch (errorType) {
-      case "not_found":
-        return `Contest "${errorSlug || "unknown"}" doesn't exist or has no data. Check the slug and try again.`;
-      case "user_not_found":
-        return `User "${errorUser || "unknown"}" didn't participate in "${errorSlug || "this contest"}".`;
-      case "fetch_failed":
-        return `Couldn't fetch data for "${errorSlug || "this contest"}". LeetCode might be down - try again in a minute.`;
-      case "invalid_slug":
-        return `"${errorSlug || ""}" doesn't look like a valid contest slug. Try something like "weekly-contest-430".`;
-      case "not_fully_indexed":
-        return `Contest "${errorSlug || "unknown"}" is not fully indexed yet. Please choose one from the Fully Indexed list.`;
-      default:
-        return "Something went wrong. Give it another shot.";
-    }
-  }
-
-  function validateSlug(s: string): boolean {
-    return /^(weekly|biweekly)-contest-\d+$/.test(s.trim());
-  }
-
-  const readyContests = indexedContests.filter((c) => c.status === "ready");
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const trimSlug = slug.trim().toLowerCase();
-    const trimUser = username.trim();
-
-    if (!trimSlug || !trimUser) return;
-
-    if (!validateSlug(trimSlug)) {
-      router.push(`/?error=invalid_slug&slug=${encodeURIComponent(trimSlug)}`);
-      return;
-    }
-
-    const isReady = readyContests.some((c) => c.slug === trimSlug);
-    if (!isReady) {
-      router.push(
-        `/?error=not_fully_indexed&slug=${encodeURIComponent(trimSlug)}`,
-      );
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await fetch("/api/contest/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contestSlug: trimSlug,
-          username: trimUser,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        if (
-          data.error?.includes("not found") ||
-          data.error?.includes("Contest not found")
-        ) {
-          router.push(`/?error=not_found&slug=${encodeURIComponent(trimSlug)}`);
-        } else if (
-          data.error?.includes("not participate") ||
-          data.error?.includes("not in") ||
-          data.error?.includes("not found in dataset")
-        ) {
-          router.push(
-            `/?error=user_not_found&slug=${encodeURIComponent(trimSlug)}&username=${encodeURIComponent(trimUser)}`,
-          );
-        } else {
-          router.push(
-            `/?error=fetch_failed&slug=${encodeURIComponent(trimSlug)}`,
-          );
-        }
-        return;
-      }
-
-      if (data.status === "error") {
-        if (
-          data.error?.includes("not found") ||
-          data.error?.includes("Contest not found")
-        ) {
-          router.push(`/?error=not_found&slug=${encodeURIComponent(trimSlug)}`);
-        } else if (
-          data.error?.includes("not found in dataset") ||
-          data.error?.includes("not captured") ||
-          data.error?.includes("outside")
-        ) {
-          router.push(
-            `/?error=user_not_found&slug=${encodeURIComponent(trimSlug)}&username=${encodeURIComponent(trimUser)}`,
-          );
-        } else {
-          router.push(
-            `/?error=fetch_failed&slug=${encodeURIComponent(trimSlug)}`,
-          );
-        }
-        return;
-      }
-
-      if (data.status === "ready" || data.status === "sampled") {
-        router.push(
-          `/contest/${trimSlug}?username=${encodeURIComponent(trimUser)}`,
-        );
-      } else if (data.status === "indexing") {
-        router.push(
-          `/?indexing=1&indexSlug=${encodeURIComponent(trimSlug)}&username=${encodeURIComponent(trimUser)}`,
-        );
-      } else if (data.jobId) {
-        router.push(
-          `/contest/${trimSlug}/loading?jobId=${data.jobId}&username=${encodeURIComponent(trimUser)}`,
-        );
-      } else {
-        router.push(
-          `/?error=fetch_failed&slug=${encodeURIComponent(trimSlug)}`,
-        );
-      }
-    } catch {
-      router.push(`/?error=fetch_failed&slug=${encodeURIComponent(trimSlug)}`);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const errorMessage = getErrorMessage();
-  const isIndexing = indexing === "1" && indexSlug;
+export default async function Home() {
+  const contests = await listContests();
+  const latest = contests[0];
+  const ds = latest ? await loadDataset(latest.slug) : null;
+  const picks = ds ? computeShowcase(ds) : [];
+  const hero = picks.find((p) => p.key === "clutch") ?? picks[0];
+  const heroAnalysis = hero && latest ? await loadAnalysis(latest.slug, hero.username) : null;
+  const totalPeople = contests.reduce((s, c) => s + c.totalParticipants, 0);
+  const totalAccepted = contests.reduce((s, c) => s + c.solveCounts.reduce((a, b) => a + b, 0), 0);
+  const flatline = heroAnalysis && heroAnalysis !== "no_user" ? heroAnalysis.trajectory.findIndex((v) => v !== null) - 1 : 0;
 
   return (
-    <main className="relative z-10 min-h-screen px-4 sm:px-6 py-12 sm:py-16 lg:py-20 overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-16 -left-16 w-56 h-56 rounded-[36px] rotate-12 hidden sm:block"
-        style={{
-          background:
-            "linear-gradient(135deg, rgba(197,126,0,0.2), rgba(197,126,0,0.02))",
-          border: "1px solid rgba(191,169,130,0.55)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-8 right-0 w-64 h-44 rounded-[28px] -rotate-6 hidden sm:block"
-        style={{
-          background:
-            "linear-gradient(160deg, rgba(47,126,151,0.15), rgba(47,126,151,0.02))",
-          border: "1px solid rgba(191,169,130,0.45)",
-        }}
-      />
-
-      <section className="relative max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-8 lg:gap-10 items-start w-full min-w-0">
-        <div className="flex flex-col gap-6 min-w-0">
-          <div
-            className="fade-up card"
-            style={{
-              background:
-                "linear-gradient(150deg, rgba(255,253,248,0.96), rgba(246,239,224,0.98))",
-            }}
-          >
-            <p
-              className="font-mono text-xs uppercase tracking-[0.22em] mb-4"
-              style={{ color: "var(--amber)" }}
-            >
-              LeetCode Contest · Post-Mortem Engine
-            </p>
-            <h1
-              className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.04] mb-6"
-              style={{ letterSpacing: "-0.02em" }}
-            >
-              Decode the hidden story
-              <br />
-              <em className="font-normal">behind your contest rank</em>
-            </h1>
-            <p
-              className="text-base sm:text-[17px] leading-relaxed max-w-xl"
-              style={{ color: "var(--text-2)" }}
-            >
-              Deep-dive analysis for LeetCode Weekly &amp; Biweekly contests.
-              Rank trajectory, time-loss investigation, what-if simulations, and
-              weakness diagnostics — all in one research-style report.
+    <div className="overflow-x-clip">
+      {/* ── Hero ─────────────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+        <p className="eyebrow rise">Office of the LeetCode Coroner · est. 2026</p>
+        <h1 className="display rise mt-5 text-[3.1rem] sm:text-[5.6rem]" style={{ animationDelay: "60ms" }}>
+          Every rank has a <span className="text-signal">cause of death.</span>
+        </h1>
+        <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:items-start">
+          <div className="rise" style={{ animationDelay: "120ms" }}>
+            <p className="max-w-xl text-lg leading-relaxed text-ink-2">
+              LeetCode hands you one number and moves on. We pull the <span className="hl text-ink">entire leaderboard</span> —
+              every contestant, every accepted submission — and perform a full autopsy: your vital signs minute by minute, the
+              exact injuries that cost you places, and whether you could have been revived.
             </p>
 
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="card-inner">
-                <p
-                  className="font-mono text-[10px] uppercase tracking-wider"
-                  style={{ color: "var(--text-3)" }}
-                >
-                  Forensic
-                </p>
-                <p className="font-serif text-xl leading-tight mt-1">
-                  Timeline
-                </p>
-              </div>
-              <div className="card-inner">
-                <p
-                  className="font-mono text-[10px] uppercase tracking-wider"
-                  style={{ color: "var(--text-3)" }}
-                >
-                  Counterfactual
-                </p>
-                <p className="font-serif text-xl leading-tight mt-1">What-If</p>
-              </div>
-              <div className="card-inner">
-                <p
-                  className="font-mono text-[10px] uppercase tracking-wider"
-                  style={{ color: "var(--text-3)" }}
-                >
-                  Precision
-                </p>
-                <p className="font-serif text-xl leading-tight mt-1">
-                  Rank Math
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="fade-up" style={{ animationDelay: "80ms" }}>
-            {errorMessage && (
-              <div
-                className="w-full mb-5 flex items-start gap-3 p-4 rounded-xl font-mono text-sm"
-                style={{
-                  background: "var(--red-dim)",
-                  border: "1px solid rgba(199, 74, 60, 0.28)",
-                  color: "var(--red)",
-                }}
-              >
-                <span className="shrink-0 text-base leading-none">X</span>
-                <span>{errorMessage}</span>
+            {contests.length > 0 && (
+              <div className="panel taped mt-9 p-5 sm:p-6">
+                <div className="mb-4 flex items-baseline justify-between border-b-2 border-ink pb-2">
+                  <p className="font-mono text-sm font-bold uppercase tracking-wider">Request for autopsy</p>
+                  <p className="font-mono text-[11px] text-ink-3">FORM PM-01</p>
+                </div>
+                <AnalyzeForm contests={contests} compact />
+                {hero && latest && (
+                  <p className="mt-4 text-sm text-ink-2">
+                    No LeetCode account?{" "}
+                    <Link className="link" href={userPath(latest.slug, hero.username)}>Open a real case</Link> or{" "}
+                    <Link className="link" href={`/contest/${latest.slug}`}>browse {contestLabel(latest.slug)}</Link>.
+                  </p>
+                )}
               </div>
             )}
+          </div>
 
-            {isIndexing && (
-              <div
-                className="w-full mb-5 flex flex-col gap-3 p-4 rounded-xl"
-                style={{
-                  background: "var(--amber-dim)",
-                  border: "1px solid rgba(197, 126, 0, 0.32)",
-                }}
-              >
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span
-                    className="font-mono text-xs uppercase tracking-widest"
-                    style={{ color: "var(--amber)" }}
-                  >
-                    Indexing {indexSlug}
+          {/* Live specimen */}
+          {heroAnalysis && heroAnalysis !== "no_user" && hero && latest && (
+            <figure className="rise relative" style={{ animationDelay: "200ms" }}>
+              <div className="panel rotate-[0.6deg] p-3">
+                <div className="flex items-center justify-between px-1 pb-2 font-mono text-xs">
+                  <span className="flex items-center gap-2 font-bold">
+                    <span className="beat inline-block text-signal">♥</span> SPECIMEN · {hero.username}
                   </span>
-                  {indexProgress && (
-                    <span
-                      className="font-mono text-xs"
-                      style={{ color: "var(--text-2)" }}
-                    >
-                      Page {indexProgress.page}/{indexProgress.total} (
-                      {indexProgress.pct}%)
-                    </span>
-                  )}
+                  <span className="text-ink-3">{shortContest(latest.slug)}</span>
                 </div>
-                <div className="progress-track">
-                  <div
-                    className="progress-fill"
-                    style={{ width: `${indexProgress?.pct ?? 5}%` }}
-                  />
-                </div>
-                <p
-                  className="font-mono text-xs"
-                  style={{ color: "var(--text-3)" }}
-                >
-                  Full contest data is being indexed. This takes a few minutes
-                  for large contests.
-                </p>
+                <FlightPath
+                  height={290}
+                  ariaLabel={`${hero.username}'s rank through ${contestLabel(latest.slug)}`}
+                  series={[
+                    {
+                      key: "you",
+                      label: hero.username,
+                      color: "var(--you)",
+                      data: heroAnalysis.trajectory,
+                      events: heroAnalysis.events.map((e) => ({ minute: e.minute, label: `Q${e.questionIndex + 1}` })),
+                    },
+                  ]}
+                />
+                <figcaption className="px-1 pt-3 text-sm text-ink-2">
+                  <b className="text-ink">{hero.title}.</b> {hero.hook}
+                </figcaption>
               </div>
-            )}
-          </div>
+              {hero.key === "clutch" && (
+                <Stamp rotate={12} delay={1400} className="absolute -right-2 -top-6 text-lg sm:-right-6">Revived</Stamp>
+              )}
+              {flatline > 30 && (
+                <Link
+                  href={userPath(latest.slug, hero.username)}
+                  className="hand absolute -bottom-11 left-6 -rotate-2 whitespace-nowrap text-2xl hover:underline sm:left-14"
+                >
+                  ↑ flat for {flatline} minutes, then <i>this</i>.
+                </Link>
+              )}
+            </figure>
+          )}
         </div>
 
-        {indexedContests.length > 0 && (
-          <aside className="w-full fade-up" style={{ animationDelay: "160ms" }}>
-            <div className="card">
-              <p
-                className="font-mono text-xs uppercase tracking-widest mb-4"
-                style={{ color: "var(--text-3)" }}
-              >
-                Available Contests
-              </p>
-
-              {readyContests.length > 0 && (
-                <div className="mb-5">
-                  <p
-                    className="font-mono text-[10px] uppercase tracking-widest mb-2 flex items-center gap-2"
-                    style={{ color: "var(--green)" }}
-                  >
-                    <span
-                      className="inline-block w-1.5 h-1.5 rounded-full"
-                      style={{ background: "var(--green)" }}
-                    />
-                    Fully Indexed — exact data
-                  </p>
-                  <div className="flex flex-wrap gap-2.5">
-                    {readyContests.map((c) => (
-                      <button
-                        key={c.slug}
-                        className="btn-ghost"
-                        onClick={() => setSlug(c.slug)}
-                        style={{
-                          borderColor:
-                            slug === c.slug ? "var(--green)" : undefined,
-                          background:
-                            slug === c.slug
-                              ? "rgba(31, 139, 91, 0.12)"
-                              : undefined,
-                        }}
-                      >
-                        {c.slug.replace(
-                          /(weekly|biweekly)-contest-/,
-                          (m, p1) => (p1 === "weekly" ? "WC " : "BWC "),
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="w-full mt-6">
-                <div
-                  className="card-inner flex flex-col gap-5"
-                  style={{
-                    background:
-                      "linear-gradient(160deg, rgba(255,253,248,0.98), rgba(239,228,206,0.96))",
-                  }}
-                >
-                  <p
-                    className="font-mono text-[10px] uppercase tracking-[0.18em]"
-                    style={{ color: "var(--text-3)" }}
-                  >
-                    Launch Analysis
-                  </p>
-
-                  <div className="flex flex-col gap-2">
-                    <label
-                      className="font-mono text-xs uppercase tracking-widest"
-                      style={{ color: "var(--text-3)" }}
-                      htmlFor="contest-slug"
-                    >
-                      Contest Slug
-                    </label>
-                    <input
-                      id="contest-slug"
-                      className="input"
-                      type="text"
-                      placeholder="weekly-contest-430"
-                      value={slug}
-                      onChange={(e) => setSlug(e.target.value)}
-                      disabled={loading || !!isIndexing}
-                      autoComplete="off"
-                    />
-                    <p
-                      className="font-mono text-[10px]"
-                      style={{ color: "var(--text-3)" }}
-                    >
-                      Select a contest from the list above.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <label
-                      className="font-mono text-xs uppercase tracking-widest"
-                      style={{ color: "var(--text-3)" }}
-                      htmlFor="username"
-                    >
-                      LeetCode Username
-                    </label>
-                    <input
-                      id="username"
-                      className="input"
-                      type="text"
-                      placeholder="tourist"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      disabled={loading || !!isIndexing}
-                      autoComplete="off"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn-primary mt-1"
-                    disabled={
-                      !slug.trim() ||
-                      !username.trim() ||
-                      loading ||
-                      !!isIndexing ||
-                      !readyContests.some(
-                        (c) => c.slug === slug.trim().toLowerCase(),
-                      )
-                    }
-                  >
-                    {loading ? "Analyzing..." : "Run Post-Mortem ->"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </aside>
+        {/* Intake ledger */}
+        {contests.length > 0 && (
+          <dl className="mt-24 grid grid-cols-2 gap-[2px] overflow-hidden rounded border-2 border-ink bg-ink sm:grid-cols-4">
+            {[
+              ["Contestants examined", fmtInt(totalPeople)],
+              ["Contests on file", fmtInt(contests.length)],
+              ["Accepted solutions", fmtInt(totalAccepted)],
+              ["Rank accuracy", "Exact"],
+            ].map(([k, v]) => (
+              <div key={k} className="bg-surface px-4 py-4">
+                <dt className="eyebrow">{k}</dt>
+                <dd className="mt-1 text-3xl font-black tracking-tight tnum">{v}</dd>
+              </div>
+            ))}
+          </dl>
         )}
       </section>
-    </main>
+
+      {/* ── Case files ───────────────────────────────────────────────── */}
+      {picks.length > 0 && latest && (
+        <section id="cases" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">On the slab · {contestLabel(latest.slug)}</p>
+              <h2 className="display mt-3 text-4xl sm:text-5xl">Five open cases.</h2>
+              <p className="hand mt-1 -rotate-1 text-2xl">real people, real leaderboards, no names changed</p>
+            </div>
+            <Link href={`/contest/${latest.slug}`} className="btn btn-ghost self-start sm:self-auto">
+              All {fmtInt(latest.totalParticipants)} bodies →
+            </Link>
+          </div>
+          <div className="mt-10 grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+            {picks.map((p, i) => (
+              <CaseFileCard key={p.key} pick={p} slug={latest.slug} index={i} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── Filing cabinet ───────────────────────────────────────────── */}
+      <section id="contests" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+        <p className="eyebrow">The filing cabinet</p>
+        <h2 className="display mt-3 text-4xl sm:text-5xl">Contests on file.</h2>
+        {contests.length === 0 ? (
+          <p className="mt-6 text-ink-2">
+            The cabinet is empty. Run <code className="font-mono font-bold text-ink">npm run index -- --latest 3</code>.
+          </p>
+        ) : (
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {contests.map((c) => {
+              const n = c.totalParticipants;
+              return (
+                <Link key={c.slug} href={`/contest/${c.slug}`} className="panel group flex flex-col p-5 transition-transform hover:-translate-y-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-mono text-xs font-bold text-ink-3">{shortContest(c.slug)} · {fmtDate(c.startTime)}</p>
+                      <p className="display mt-2 text-2xl">{c.title}</p>
+                    </div>
+                    <span className="rounded-sm border-2 border-ink bg-manila px-2 py-1 font-mono text-[11px] font-bold">
+                      {fmtInt(n)}
+                    </span>
+                  </div>
+                  <p className="eyebrow mt-5">Survival rate by problem</p>
+                  <div className="mt-2 flex flex-col gap-2">
+                    {c.questions.map((q, i) => {
+                      const rate = (c.solveCounts[i] / n) * 100;
+                      return (
+                        <div key={q.questionId} className="grid grid-cols-[26px_1fr_48px] items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-ink-2">Q{i + 1}</span>
+                          <span className="h-3 overflow-hidden rounded-sm border-[1.5px] border-ink bg-surface">
+                            <span className="block h-full bg-field" style={{ width: `${Math.max(1, rate)}%` }} />
+                          </span>
+                          <span className="text-right font-mono text-xs font-bold tnum">{rate.toFixed(1)}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-5 border-t-2 border-dashed border-line pt-3 text-sm text-ink-2">
+                    <b className="text-ink">{fmtInt(c.akCount)}</b> survived all {c.questions.length} problems.
+                    <span className="float-right font-mono font-bold text-ink group-hover:text-you">open →</span>
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* ── Table of contents ───────────────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+        <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+          <div>
+            <p className="eyebrow">What you get</p>
+            <h2 className="display mt-3 text-4xl sm:text-5xl">The autopsy, in six parts.</h2>
+            <p className="mt-4 max-w-md text-ink-2">
+              Every number is re-derived from the raw leaderboard using the exact rule LeetCode ranks by. Plus side-by-side
+              autopsies of any two contestants and their full medical (rating) history.
+            </p>
+            <Link href="/how-it-works" className="btn btn-ghost mt-6">Read the methodology</Link>
+          </div>
+          <div className="panel p-6 font-mono text-[15px]">
+            <p className="mb-4 border-b-2 border-ink pb-2 text-sm font-bold uppercase tracking-wider">Contents</p>
+            <ol>
+            {CONTENTS.map(([t, d], i) => (
+              <li key={t} className="py-2">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-bold text-signal">{i + 1}.</span>
+                  <span className="font-bold">{t}</span>
+                  <span className="mx-1 flex-1 translate-y-[-3px] border-b-2 border-dotted border-ink/30" />
+                  <span className="text-ink-3">p.{i * 2 + 1}</span>
+                </div>
+                <p className="pl-6 font-sans text-sm text-ink-2">{d}</p>
+              </li>
+            ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
-export default function Home() {
-  return (
-    <Suspense
-      fallback={
-        <main className="relative z-10 min-h-screen flex items-center justify-center">
-          <p className="font-mono text-sm" style={{ color: "var(--text-3)" }}>
-            Loading...
-          </p>
-        </main>
-      }
-    >
-      <HomeInner />
-    </Suspense>
-  );
-}

@@ -1,0 +1,137 @@
+[
+  {
+    "slug": "weekly-contest-526",
+    "title": "Weekly Contest 526",
+    "startTime": 1793500200,
+    "duration": 5400,
+    "totalParticipants": 32554,
+    "questions": [
+      {
+        "title": "Minimum Value of Merged Integers",
+        "titleSlug": "minimum-value-of-merged-integers",
+        "credit": 3,
+        "questionId": "4448"
+      },
+      {
+        "title": "Minimize the Maximum Value of GCD-Connected Array",
+        "titleSlug": "minimize-the-maximum-value-of-gcd-connected-array",
+        "credit": 5,
+        "questionId": "4462"
+      },
+      {
+        "title": "Minimum Operations to Sort With Locked Indices",
+        "titleSlug": "minimum-operations-to-sort-with-locked-indices",
+        "credit": 5,
+        "questionId": "4325"
+      },
+      {
+        "title": "Minimum Cost Path With Even XOR Parity",
+        "titleSlug": "minimum-cost-path-with-even-xor-parity",
+        "credit": 6,
+        "questionId": "4431"
+      }
+    ],
+    "fetchedAt": 1794069962355,
+    "solveCounts": [
+      20521,
+      6597,
+      4875,
+      1037
+    ],
+    "akCount": 839,
+    "winner": {
+      "username": "nafiz2026",
+      "finishSeconds": 339
+    }
+  },
+  {
+    "slug": "weekly-contest-525",
+    "title": "Weekly Contest 525",
+    "startTime": 1792895400,
+    "duration": 5400,
+    "totalParticipants": 33050,
+    "questions": [
+      {
+        "title": "Binary Digit Score",
+        "titleSlug": "binary-digit-score",
+        "credit": 3,
+        "questionId": "4449"
+      },
+      {
+        "title": "Maximize Sum After At Most K Digit Rearrangements",
+        "titleSlug": "maximize-sum-after-at-most-k-digit-rearrangements",
+        "credit": 4,
+        "questionId": "4311"
+      },
+      {
+        "title": "Count Frequency Staircase Subarrays I",
+        "titleSlug": "count-frequency-staircase-subarrays-i",
+        "credit": 5,
+        "questionId": "4441"
+      },
+      {
+        "title": "Count Frequency Staircase Subarrays II",
+        "titleSlug": "count-frequency-staircase-subarrays-ii",
+        "credit": 6,
+        "questionId": "4443"
+      }
+    ],
+    "fetchedAt": 1794069669061,
+    "solveCounts": [
+      21969,
+      13871,
+      6746,
+      853
+    ],
+    "akCount": 823,
+    "winner": {
+      "username": "hamza_aziz_ai",
+      "finishSeconds": 262
+    }
+  },
+  {
+    "slug": "biweekly-contest-194",
+    "title": "Biweekly Contest 194",
+    "startTime": 1792852200,
+    "duration": 5400,
+    "totalParticipants": 31317,
+    "questions": [
+      {
+        "title": "Difference Between Peaks and Valleys",
+        "titleSlug": "difference-between-peaks-and-valleys",
+        "credit": 3,
+        "questionId": "4436"
+      },
+      {
+        "title": "Count Subarrays With Loose Bounds",
+        "titleSlug": "count-subarrays-with-loose-bounds",
+        "credit": 4,
+        "questionId": "4391"
+      },
+      {
+        "title": "Count Magical Substring Pairs I",
+        "titleSlug": "count-magical-substring-pairs-i",
+        "credit": 5,
+        "questionId": "4402"
+      },
+      {
+        "title": "Count Magical Substring Pairs II",
+        "titleSlug": "count-magical-substring-pairs-ii",
+        "credit": 6,
+        "questionId": "4403"
+      }
+    ],
+    "fetchedAt": 1794070245696,
+    "solveCounts": [
+      20398,
+      15762,
+      6738,
+      1735
+    ],
+    "akCount": 1690,
+    "winner": {
+      "username": "Shailesh_M_J",
+      "finishSeconds": 265
+    }
+  }
+]

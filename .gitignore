@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local indexer checkpoints / scratch
+/.cache/
+/.scratch/
