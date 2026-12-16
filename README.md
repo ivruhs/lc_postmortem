@@ -9,7 +9,7 @@
 A full autopsy of any LeetCode weekly or biweekly contest — rebuilt from the **complete leaderboard**,
 replayed minute by minute, with every lost place traced back to the mistake that cost it.
 
-[![Live demo](https://img.shields.io/badge/live%20demo-lc--postmortem.vercel.app-d0352b?style=for-the-badge)](https://lc-postmortem.vercel.app)
+[![Live demo](https://img.shields.io/badge/live%20demo-lc.shubhamprasad.in-d0352b?style=for-the-badge)](https://lc.shubhamprasad.in)
 
 [![CI](https://github.com/ivruhs/lc_postmortem/actions/workflows/ci.yml/badge.svg)](https://github.com/ivruhs/lc_postmortem/actions/workflows/ci.yml)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-1c1a24?logo=nextdotjs)
@@ -18,10 +18,10 @@ replayed minute by minute, with every lost place traced back to the mistake that
 ![Hosting cost](https://img.shields.io/badge/running%20cost-%240-1d7f46)
 ![License: MIT](https://img.shields.io/badge/license-MIT-736c7c)
 
-[**Open a real case →**](https://lc-postmortem.vercel.app/contest/weekly-contest-526/u/ojynqlNos6) &nbsp;·&nbsp;
+[**Open a real case →**](https://lc.shubhamprasad.in/contest/weekly-contest-526/u/ojynqlNos6) &nbsp;·&nbsp;
 [How it works](#-how-it-works) &nbsp;·&nbsp;
 [Run it locally](#-run-it-locally) &nbsp;·&nbsp;
-[Methodology page](https://lc-postmortem.vercel.app/how-it-works)
+[Methodology page](https://lc.shubhamprasad.in/how-it-works)
 
 <br />
 
@@ -55,14 +55,14 @@ Every contest ships with five curated **open cases** — real contestants whose 
 
 | Case | What happened | Report |
 |---|---|---|
-| **The Lazarus case** | Flatlined for 70 minutes, then climbed **18,476 places** in the last 15 | [ojynqlNos6 →](https://lc-postmortem.vercel.app/contest/weekly-contest-526/u/ojynqlNos6) |
-| **Death by wrong answer** | 20 wrong attempts, 100 penalty minutes, **7,073 places lost** | [Jdf6ul2hW4 →](https://lc-postmortem.vercel.app/contest/weekly-contest-526/u/Jdf6ul2hW4) |
-| **The 1% line** | The very last person inside the top 1% | [KVWTBYc4lX →](https://lc-postmortem.vercel.app/contest/weekly-contest-526/u/KVWTBYc4lX) |
-| **Textbook average** | Exactly halfway down a 32,554-person leaderboard | [PraneshPranat →](https://lc-postmortem.vercel.app/contest/weekly-contest-526/u/PraneshPranat) |
-| **The sole survivor** | First place — all four problems in 5m 39s | [nafiz2026 →](https://lc-postmortem.vercel.app/contest/weekly-contest-526/u/nafiz2026) |
+| **The Lazarus case** | Flatlined for 70 minutes, then climbed **18,476 places** in the last 15 | [ojynqlNos6 →](https://lc.shubhamprasad.in/contest/weekly-contest-526/u/ojynqlNos6) |
+| **Death by wrong answer** | 20 wrong attempts, 100 penalty minutes, **7,073 places lost** | [Jdf6ul2hW4 →](https://lc.shubhamprasad.in/contest/weekly-contest-526/u/Jdf6ul2hW4) |
+| **The 1% line** | The very last person inside the top 1% | [KVWTBYc4lX →](https://lc.shubhamprasad.in/contest/weekly-contest-526/u/KVWTBYc4lX) |
+| **Textbook average** | Exactly halfway down a 32,554-person leaderboard | [PraneshPranat →](https://lc.shubhamprasad.in/contest/weekly-contest-526/u/PraneshPranat) |
+| **The sole survivor** | First place — all four problems in 5m 39s | [nafiz2026 →](https://lc.shubhamprasad.in/contest/weekly-contest-526/u/nafiz2026) |
 
-Or type a few letters of any handle on the [home page](https://lc-postmortem.vercel.app) — autocomplete searches all ~97,000
-indexed contestants — or [pull a random body from the drawer](https://lc-postmortem.vercel.app/contest/weekly-contest-526/random).
+Or type a few letters of any handle on the [home page](https://lc.shubhamprasad.in) — autocomplete searches all ~97,000
+indexed contestants — or [pull a random body from the drawer](https://lc.shubhamprasad.in/contest/weekly-contest-526/random).
 
 <p align="center">
   <img src="docs/case-files.jpg" alt="Five manila case folders, each stamped: Survived, Top 1%, Revived, Cause: WA, Typical" width="100%" />
@@ -229,7 +229,7 @@ the only differences are contestants tied to the same second, whom LeetCode orde
 | Storage | Gzipped snapshots in the repo (optional Upstash Redis) |
 | Share images | `next/og` (Satori) |
 | Testing | Vitest · GitHub Actions |
-| Hosting | Vercel Hobby — **$0** |
+| Hosting | Render free tier behind Cloudflare (edge cache) — **$0** |
 
 <br />
 
@@ -266,6 +266,8 @@ so **indexed contests never expire**. A manual GitHub Action (`.github/workflows
 ### Deploy
 
 Import the repository on [Vercel](https://vercel.com/new). No configuration is needed — the snapshots ship with every function.
+
+It also runs as a plain Node server: build with `npm ci --include=dev && npm run build`, start with `npm start`, and set `NEXT_PUBLIC_SITE_URL`. The live demo at [lc.shubhamprasad.in](https://lc.shubhamprasad.in) runs that way on Render's free tier, behind a Cloudflare Worker that caches pages at the edge and shows a "waking up" page while Render starts after a quiet spell.
 
 <details>
 <summary><b>Scripts &amp; API</b></summary>
