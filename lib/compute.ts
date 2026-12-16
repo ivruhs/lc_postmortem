@@ -129,7 +129,7 @@ const quantile = (sorted: number[], q: number): number | null =>
     : sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
 
 /** Index of the first element ≥ x (sorted ascending). */
-export function lowerBound(arr: number[], x: number): number {
+export function lowerBound(arr: ArrayLike<number>, x: number): number {
   let lo = 0;
   let hi = arr.length;
   while (lo < hi) {
@@ -249,6 +249,50 @@ export function getRankIndex(ds: ContestDataset): RankIndex {
   return idx;
 }
 
+// ─── Minute-by-minute standings (memoized per dataset) ───────────────────────
+//
+// Everyone's standing at minute m is folded into one sortable number:
+//   key = −score × KEY_SCALE + effective finish
+// so "strictly ahead" (higher score, or same score and earlier finish) is
+// exactly "smaller key". Anyone's rank at minute m is then
+//   1 + lowerBound(keys[m], theirKey)
+// which never counts their own entry or an exact tie — the same definition as
+// comparing against every other contestant one by one, at O(log n) a minute.
+
+const KEY_SCALE = 1e7; // larger than any finish in seconds, penalties included
+const standingKey = (score: number, finish: number) => -score * KEY_SCALE + finish;
+
+const minuteKeysCache = new WeakMap<ContestDataset, Float64Array[]>();
+
+function getMinuteKeys(ds: ContestDataset): Float64Array[] {
+  const hit = minuteKeysCache.get(ds);
+  if (hit) return hit;
+  const minutes = Math.ceil((ds.contestInfo.duration || 5400) / 60);
+  const credits = ds.contestInfo.questions.map((q) => q.credit);
+  const buckets: number[][] = Array.from({ length: minutes + 1 }, () => []);
+  for (const acs of getParsed(ds).acs) {
+    if (acs.length === 0) continue;
+    let i = 0;
+    let score = 0;
+    let last = 0;
+    let fails = 0;
+    for (let m = 0; m <= minutes; m++) {
+      const t = m * 60;
+      while (i < acs.length && acs[i].raw <= t) {
+        score += credits[acs[i].q];
+        last = acs[i].raw;
+        fails += acs[i].fails;
+        i++;
+      }
+      // Zero-score standings can never be ahead of a scoring one.
+      if (score > 0) buckets[m].push(standingKey(score, last + fails * PENALTY_SECONDS));
+    }
+  }
+  const keys = buckets.map((b) => Float64Array.from(b).sort());
+  minuteKeysCache.set(ds, keys);
+  return keys;
+}
+
 export function computeContestStats(slug: string, ds: ContestDataset): ContestStats {
   const cached = statsCache.get(ds);
   if (cached) return cached;
@@ -364,7 +408,7 @@ export function computeContestAnalysis(
   const maxScore = contestInfo.questions.reduce((s, q) => s + q.credit, 0);
   const selfStanding = { score: me.score, finish: myFinish ?? Number.MAX_SAFE_INTEGER };
 
-  const { acs: allACs, effSorted } = getParsed(ds);
+  const { effSorted } = getParsed(ds);
 
   // ── Per-problem results ─────────────────────────────────────────────────
   const results: UserProblemResult[] = stats.problems.map((ps) => {
@@ -407,9 +451,7 @@ export function computeContestAnalysis(
 
   // ── Rank trajectory (minute by minute) ──────────────────────────────────
   const minutes = Math.ceil(duration / 60);
-  const all = allACs.filter(
-    (acs, i) => acs.length > 0 && participants[i].username !== me.username,
-  );
+  const minuteKeys = getMinuteKeys(ds);
   const credits = contestInfo.questions.map((q) => q.credit);
 
   const standingAt = (acs: CompactAC[], t: number) => {
@@ -433,12 +475,7 @@ export function computeContestAnalysis(
       trajectory.push(null);
       continue;
     }
-    let rank = 1;
-    for (const acs of all) {
-      const o = standingAt(acs, t);
-      if (o.score > mine.score || (o.score === mine.score && o.finish < mine.finish)) rank++;
-    }
-    trajectory.push(rank);
+    trajectory.push(1 + lowerBound(minuteKeys[m], standingKey(mine.score, mine.finish)));
   }
   // Anchor the final point to the official rank (ties at identical seconds are
   // broken by LeetCode internally; this keeps the chart consistent with it).

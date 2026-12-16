@@ -17,8 +17,12 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-// Rendered on demand; unknown slugs 404 without being cached to disk.
-export const dynamic = "force-dynamic";
+// Contests on file are prerendered at build time and served from the CDN.
+// A contest added later (Redis) renders on its first visit and is cached too.
+export const revalidate = 86400;
+export async function generateStaticParams() {
+  return (await listContests()).map((c) => ({ slug: c.slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -79,7 +83,7 @@ export default async function ContestPage({ params }: Props) {
           <AnalyzeForm contests={contests} defaultSlug={slug} />
           <p className="mt-4 text-sm text-ink-2">
             Or{" "}
-            <Link href={`/contest/${slug}/random`} prefetch={false} className="link">
+            <Link href={`/contest/${slug}/random`} prefetch={false} rel="nofollow" className="link">
               pull a random body from the drawer
             </Link>{" "}
             — every one of the {fmtInt(stats.totalParticipants)} has a full report.

@@ -107,7 +107,11 @@ export async function getContestSummary(
 
 // ── Datasets (with a tiny in-process LRU) ─────────────────────────────────────
 
-const LRU_SIZE = 3;
+// A decoded contest plus its analysis indexes is ~18 MB of heap. Reloading one
+// costs ~130 ms of CPU (gunzip + decode + indexes), so keep a dozen in memory:
+// ~220 MB, well inside a function's memory, and visitors hopping between
+// contests never pay for a reload.
+const LRU_SIZE = 12;
 const lru = new Map<string, Promise<ContestDataset | null>>();
 
 export function getDataset(slug: string): Promise<ContestDataset | null> {

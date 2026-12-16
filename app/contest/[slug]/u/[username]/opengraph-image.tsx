@@ -7,6 +7,13 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Post-Mortem autopsy report";
 
+// Drawing a card is the most expensive thing the site does, and unfurl bots
+// re-fetch the same card every time a link is posted: render once, then cache.
+export const revalidate = 86400;
+export async function generateStaticParams(): Promise<{ slug: string; username: string }[]> {
+  return [];
+}
+
 const C = { bg: "#f2ece0", paper: "#fffdf8", ink: "#1c1a24", ink2: "#4b4655", ink3: "#736c7c", red: "#d0352b", blue: "#2f4bd0", manila: "#f0dcab", tagLine: "#b79a5c", ecg: "#fff6f3", grid: "#f2c9c3" };
 
 export default async function Image({ params }: { params: Promise<{ slug: string; username: string }> }) {

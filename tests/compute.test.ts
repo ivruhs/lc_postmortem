@@ -124,6 +124,40 @@ describe("computeContestAnalysis", () => {
     expect(a.trajectory[minute]).toBe(rank);
   });
 
+  it("trajectory matches brute force at every minute, for many users", () => {
+    const credit = new Map(ds.contestInfo.questions.map((q) => [q.questionId, q.credit]));
+    const standing = (p: (typeof ds.participants)[number], t: number) => {
+      let score = 0, last = 0, fails = 0;
+      for (const s of p.submissions) {
+        const raw = s.timestamp - START;
+        if (raw > t) continue;
+        score += credit.get(s.problemSlug)!;
+        last = Math.max(last, raw);
+        fails += s.failCount;
+      }
+      return { score, finish: last + fails * PENALTY_SECONDS };
+    };
+    const subjects = ds.participants.filter((_, i) => i % 75 === 0); // 40 users across the board
+    for (const u of subjects) {
+      const traj = computeContestAnalysis("weekly-contest-999", ds, u.username).trajectory;
+      const last = traj.length - 1;
+      for (let m = 0; m < last; m++) {
+        const mine = standing(u, m * 60);
+        if (mine.score === 0) {
+          expect(traj[m]).toBeNull();
+          continue;
+        }
+        let rank = 1;
+        for (const p of ds.participants) {
+          if (p.username === u.username) continue;
+          const o = standing(p, m * 60);
+          if (o.score > mine.score || (o.score === mine.score && o.finish < mine.finish)) rank++;
+        }
+        expect(traj[m]).toBe(rank);
+      }
+    }
+  });
+
   it("what-if with no changes reproduces the actual rank", () => {
     expect(whatIfRank(a.whatIf, { addSolves: [], removePenalty: false }).rank).toBe(withWAs.rank);
   });

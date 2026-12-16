@@ -13,8 +13,8 @@ const PIPELINE = [
   { k: "Ingest", t: "Indexer", d: "Concurrent page pool pulls all ~1,300 leaderboard pages. Shared exponential backoff on 403/429, append-only checkpoint so crashes resume." },
   { k: "Store", t: "Columnar gzip", d: "Each participant becomes a compact tuple with contest-relative seconds. ~33k contestants → ~600 KB, committed with the app." },
   { k: "Index", t: "Rank index", d: "Finish times grouped by score and sorted once. Any hypothetical (score, time) is ranked with one binary search." },
-  { k: "Analyze", t: "Report engine", d: "Pure TypeScript, no I/O. Trajectory, root causes, cohorts and counterfactuals for one user in ~20 ms." },
-  { k: "Render", t: "Next.js", d: "The landing and methodology pages are static; every contest page and report renders on demand in tens of milliseconds." },
+  { k: "Analyze", t: "Report engine", d: "Pure TypeScript, no I/O. Every standing at every minute is indexed once per contest, so a full report — trajectory, root causes, cohorts, counterfactuals — takes about a millisecond." },
+  { k: "Render", t: "Next.js", d: "Contest pages are prerendered; each report renders on its first visit and is then served from the CDN cache, so repeat visits cost nothing." },
 ];
 
 const DECISIONS = [

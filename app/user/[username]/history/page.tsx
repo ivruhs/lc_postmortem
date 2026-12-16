@@ -17,7 +17,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
-  return { title: `${safeDecode(username)} · rating history` };
+  // Rendered live from LeetCode's API on every visit — not for crawlers.
+  return { title: `${safeDecode(username)} · rating history`, robots: { index: false, follow: false } };
 }
 
 export default async function HistoryPage({ params }: Props) {

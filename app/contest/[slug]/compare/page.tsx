@@ -20,7 +20,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { slug } = await params;
   const { user1, user2 } = await searchParams;
   const f = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v) ?? "?";
-  return { title: `${f(user1)} vs ${f(user2)} · ${slug}` };
+  // One page per pair of contestants is an endless URL space: keep it out of indexes.
+  return { title: `${f(user1)} vs ${f(user2)} · ${slug}`, robots: { index: false, follow: false } };
 }
 
 function verdict(a: ContestAnalysis, b: ContestAnalysis): string {
@@ -228,7 +229,7 @@ export default async function ComparePage({ params, searchParams }: Props) {
             ))}
           </div>
           <p className="mt-6 font-mono text-sm text-ink-2">
-            <Link className="link" href={`/contest/${slug}/compare?user1=${encodeURIComponent(b.me.username)}&user2=${encodeURIComponent(a.me.username)}`}>
+            <Link className="link" rel="nofollow" href={`/contest/${slug}/compare?user1=${encodeURIComponent(b.me.username)}&user2=${encodeURIComponent(a.me.username)}`}>
               Swap sides
             </Link>{" "}
             · <Link className="link" href={userPath(slug, a.me.username)}>{a.me.username}&apos;s report</Link>{" "}

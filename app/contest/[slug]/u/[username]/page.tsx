@@ -24,9 +24,14 @@ interface Props {
   params: Promise<{ slug: string; username: string }>;
 }
 
-// Rendered on demand (~20–70 ms). Deliberately not ISR: every made-up username
-// would otherwise be written to the server's cache for a day.
-export const dynamic = "force-dynamic";
+// Rendered on first visit, then served from the CDN cache. A report only changes
+// when a new deployment ships new data (which starts a fresh cache), so repeat
+// visits — people sharing a link, crawlers, unfurl bots — cost no function time.
+// The rating Δ is fetched client-side, so it stays live inside a cached page.
+export const revalidate = 86400;
+export async function generateStaticParams(): Promise<{ slug: string; username: string }[]> {
+  return []; // ~100k reports: none at build time, each one on first request
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, username } = await params;
@@ -120,6 +125,8 @@ export default async function ReportPage({ params }: Props) {
           ))}
           <Link
             href={`/user/${encodeURIComponent(me.username)}/history`}
+            rel="nofollow"
+            prefetch={false}
             className="rounded-t-md border-2 border-b-0 border-ink/70 bg-surface px-2.5 pb-1 pt-1.5 font-mono text-xs font-bold text-ink transition-transform hover:-translate-y-0.5"
           >
             Medical history →

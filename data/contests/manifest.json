@@ -1,5 +1,410 @@
 [
   {
+    "slug": "weekly-contest-532",
+    "title": "Weekly Contest 532",
+    "startTime": 1797129000,
+    "duration": 5400,
+    "totalParticipants": 35691,
+    "questions": [
+      {
+        "title": "Longest Subsequence With Prime Differences I",
+        "titleSlug": "longest-subsequence-with-prime-differences-i",
+        "credit": 3,
+        "questionId": "4500"
+      },
+      {
+        "title": "Count Pairs With Equal Digit Sum and Index Gap",
+        "titleSlug": "count-pairs-with-equal-digit-sum-and-index-gap",
+        "credit": 4,
+        "questionId": "4491"
+      },
+      {
+        "title": "Longest Subsequence With Prime Differences II",
+        "titleSlug": "longest-subsequence-with-prime-differences-ii",
+        "credit": 5,
+        "questionId": "4425"
+      },
+      {
+        "title": "Smallest Balanced Split Queries",
+        "titleSlug": "smallest-balanced-split-queries",
+        "credit": 6,
+        "questionId": "4428"
+      }
+    ],
+    "fetchedAt": 1797437508990,
+    "solveCounts": [
+      21892,
+      15770,
+      7108,
+      2811
+    ],
+    "akCount": 2245,
+    "winner": {
+      "username": "MG_2024",
+      "finishSeconds": 108
+    }
+  },
+  {
+    "slug": "weekly-contest-531",
+    "title": "Weekly Contest 531",
+    "startTime": 1796524200,
+    "duration": 5400,
+    "totalParticipants": 30744,
+    "questions": [
+      {
+        "title": "K-Step Array Simulation",
+        "titleSlug": "k-step-array-simulation",
+        "credit": 3,
+        "questionId": "4488"
+      },
+      {
+        "title": "Minimum Steps to Target Cell",
+        "titleSlug": "minimum-steps-to-target-cell",
+        "credit": 5,
+        "questionId": "4473"
+      },
+      {
+        "title": "Minimum Operations to Make Array Palindromic",
+        "titleSlug": "minimum-operations-to-make-array-palindromic",
+        "credit": 5,
+        "questionId": "4470"
+      },
+      {
+        "title": "Sort Array Using Prefix Reversals II",
+        "titleSlug": "sort-array-using-prefix-reversals-ii",
+        "credit": 6,
+        "questionId": "4372"
+      }
+    ],
+    "fetchedAt": 1797437951112,
+    "solveCounts": [
+      20761,
+      7298,
+      7920,
+      2154
+    ],
+    "akCount": 1584,
+    "winner": {
+      "username": "nomislav",
+      "finishSeconds": 236
+    }
+  },
+  {
+    "slug": "biweekly-contest-197",
+    "title": "Biweekly Contest 197",
+    "startTime": 1796481000,
+    "duration": 5400,
+    "totalParticipants": 21624,
+    "questions": [
+      {
+        "title": "Time Needed to Receive Candy",
+        "titleSlug": "time-needed-to-receive-candy",
+        "credit": 4,
+        "questionId": "4483"
+      },
+      {
+        "title": "Decrypt the Message",
+        "titleSlug": "decrypt-the-message",
+        "credit": 4,
+        "questionId": "4492"
+      },
+      {
+        "title": "Valid Prefix Sum Rearrangement",
+        "titleSlug": "valid-prefix-sum-rearrangement",
+        "credit": 5,
+        "questionId": "4442"
+      },
+      {
+        "title": "Longest Mirror Subsequence",
+        "titleSlug": "longest-mirror-subsequence",
+        "credit": 6,
+        "questionId": "4309"
+      }
+    ],
+    "fetchedAt": 1797438234203,
+    "solveCounts": [
+      10941,
+      8402,
+      2444,
+      896
+    ],
+    "akCount": 662,
+    "winner": {
+      "username": "van_zhang",
+      "finishSeconds": 262
+    }
+  },
+  {
+    "slug": "weekly-contest-530",
+    "title": "Weekly Contest 530",
+    "startTime": 1795919400,
+    "duration": 5400,
+    "totalParticipants": 29074,
+    "questions": [
+      {
+        "title": "Find the Mirror Exception",
+        "titleSlug": "find-the-mirror-exception",
+        "credit": 3,
+        "questionId": "4487"
+      },
+      {
+        "title": "Count Valid K-Distance Strings",
+        "titleSlug": "count-valid-k-distance-strings",
+        "credit": 5,
+        "questionId": "4474"
+      },
+      {
+        "title": "Maximum Billboard Revenue",
+        "titleSlug": "maximum-billboard-revenue",
+        "credit": 5,
+        "questionId": "4423"
+      },
+      {
+        "title": "Weighted Range Sum Queries",
+        "titleSlug": "weighted-range-sum-queries",
+        "credit": 6,
+        "questionId": "4466"
+      }
+    ],
+    "fetchedAt": 1797438646556,
+    "solveCounts": [
+      19234,
+      14368,
+      3745,
+      2087
+    ],
+    "akCount": 1439,
+    "winner": {
+      "username": "turmax",
+      "finishSeconds": 267
+    }
+  },
+  {
+    "slug": "weekly-contest-529",
+    "title": "Weekly Contest 529",
+    "startTime": 1795314600,
+    "duration": 5400,
+    "totalParticipants": 28221,
+    "questions": [
+      {
+        "title": "Count Dominant Elements",
+        "titleSlug": "count-dominant-elements",
+        "credit": 3,
+        "questionId": "4485"
+      },
+      {
+        "title": "Minimum Cost to Make All Array Elements Equal",
+        "titleSlug": "minimum-cost-to-make-all-array-elements-equal",
+        "credit": 5,
+        "questionId": "4437"
+      },
+      {
+        "title": "Earliest Signal Activation Times",
+        "titleSlug": "earliest-signal-activation-times",
+        "credit": 5,
+        "questionId": "4396"
+      },
+      {
+        "title": "Minimum Cost to Delete Array",
+        "titleSlug": "minimum-cost-to-delete-array",
+        "credit": 6,
+        "questionId": "4361"
+      }
+    ],
+    "fetchedAt": 1797439055281,
+    "solveCounts": [
+      18822,
+      8625,
+      3794,
+      2752
+    ],
+    "akCount": 1579,
+    "winner": {
+      "username": "gulshan82",
+      "finishSeconds": 294
+    }
+  },
+  {
+    "slug": "biweekly-contest-196",
+    "title": "Biweekly Contest 196",
+    "startTime": 1795271400,
+    "duration": 5400,
+    "totalParticipants": 19209,
+    "questions": [
+      {
+        "title": "Assign Umbrella on Rainy Days",
+        "titleSlug": "assign-umbrella-on-rainy-days",
+        "credit": 3,
+        "questionId": "4482"
+      },
+      {
+        "title": "Minimum Range After Sum Operations",
+        "titleSlug": "minimum-range-after-sum-operations",
+        "credit": 4,
+        "questionId": "4447"
+      },
+      {
+        "title": "Minimum Operations to Make Mountain Array I",
+        "titleSlug": "minimum-operations-to-make-mountain-array-i",
+        "credit": 5,
+        "questionId": "4337"
+      },
+      {
+        "title": "Minimum Set Bits in a Valid Integer",
+        "titleSlug": "minimum-set-bits-in-a-valid-integer",
+        "credit": 6,
+        "questionId": "4387"
+      }
+    ],
+    "fetchedAt": 1797439417916,
+    "solveCounts": [
+      11047,
+      9328,
+      1711,
+      664
+    ],
+    "akCount": 514,
+    "winner": {
+      "username": "lalchand_mondalcse123",
+      "finishSeconds": 315
+    }
+  },
+  {
+    "slug": "weekly-contest-528",
+    "title": "Weekly Contest 528",
+    "startTime": 1794709800,
+    "duration": 5400,
+    "totalParticipants": 29888,
+    "questions": [
+      {
+        "title": "Count Consistent Subarrays I",
+        "titleSlug": "count-consistent-subarrays-i",
+        "credit": 3,
+        "questionId": "4476"
+      },
+      {
+        "title": "Maximize Score After Zeroing Subtrees",
+        "titleSlug": "maximize-score-after-zeroing-subtrees",
+        "credit": 4,
+        "questionId": "4472"
+      },
+      {
+        "title": "Game of Divisible Sums",
+        "titleSlug": "game-of-divisible-sums",
+        "credit": 5,
+        "questionId": "4426"
+      },
+      {
+        "title": "Count Consistent Subarrays II",
+        "titleSlug": "count-consistent-subarrays-ii",
+        "credit": 6,
+        "questionId": "4477"
+      }
+    ],
+    "fetchedAt": 1797439822433,
+    "solveCounts": [
+      17111,
+      6194,
+      7273,
+      2057
+    ],
+    "akCount": 1626,
+    "winner": {
+      "username": "AlexJomo",
+      "finishSeconds": 279
+    }
+  },
+  {
+    "slug": "weekly-contest-527",
+    "title": "Weekly Contest 527",
+    "startTime": 1794105000,
+    "duration": 5400,
+    "totalParticipants": 23049,
+    "questions": [
+      {
+        "title": "Find Mismatched Segments Between Two Strings",
+        "titleSlug": "find-mismatched-segments-between-two-strings",
+        "credit": 4,
+        "questionId": "4432"
+      },
+      {
+        "title": "Count Valid Suffix Sorts I",
+        "titleSlug": "count-valid-suffix-sorts-i",
+        "credit": 5,
+        "questionId": "4451"
+      },
+      {
+        "title": "Minimum Cost to Make Red Nodes Connected",
+        "titleSlug": "minimum-cost-to-make-red-nodes-connected",
+        "credit": 5,
+        "questionId": "4167"
+      },
+      {
+        "title": "Count Valid Suffix Sorts II",
+        "titleSlug": "count-valid-suffix-sorts-ii",
+        "credit": 7,
+        "questionId": "4454"
+      }
+    ],
+    "fetchedAt": 1797440122035,
+    "solveCounts": [
+      12839,
+      5742,
+      1876,
+      605
+    ],
+    "akCount": 513,
+    "winner": {
+      "username": "gentile266",
+      "finishSeconds": 325
+    }
+  },
+  {
+    "slug": "biweekly-contest-195",
+    "title": "Biweekly Contest 195",
+    "startTime": 1794061800,
+    "duration": 5400,
+    "totalParticipants": 22230,
+    "questions": [
+      {
+        "title": "Count Valid Substrings I",
+        "titleSlug": "count-valid-substrings-i",
+        "credit": 4,
+        "questionId": "4467"
+      },
+      {
+        "title": "Remove Elements by Type and Color",
+        "titleSlug": "remove-elements-by-type-and-color",
+        "credit": 4,
+        "questionId": "4339"
+      },
+      {
+        "title": "Count Valid Substrings II",
+        "titleSlug": "count-valid-substrings-ii",
+        "credit": 5,
+        "questionId": "4468"
+      },
+      {
+        "title": "Repeated String Match II",
+        "titleSlug": "repeated-string-match-ii",
+        "credit": 6,
+        "questionId": "4094"
+      }
+    ],
+    "fetchedAt": 1797440590512,
+    "solveCounts": [
+      10232,
+      4763,
+      4678,
+      1122
+    ],
+    "akCount": 988,
+    "winner": {
+      "username": "AlexJomo",
+      "finishSeconds": 282
+    }
+  },
+  {
     "slug": "weekly-contest-526",
     "title": "Weekly Contest 526",
     "startTime": 1793500200,

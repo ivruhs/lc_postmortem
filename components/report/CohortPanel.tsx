@@ -57,6 +57,8 @@ export default function CohortPanel({ a, slug }: { a: ContestAnalysis; slug: str
                 ) : (
                   <Link
                     href={`/contest/${slug}/compare?user1=${encodeURIComponent(a.me.username)}&user2=${encodeURIComponent(n.username)}`}
+                    rel="nofollow"
+                    prefetch={false}
                     className="group truncate text-ink-2 hover:text-you"
                     title={`Compare with ${n.username}`}
                   >

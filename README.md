@@ -168,7 +168,7 @@ flowchart LR
     A["LeetCode ranking API<br/>~1,300 pages / contest"] -->|"concurrent pool<br/>+ shared backoff<br/>+ checkpoints"| B[Indexer]
     B -->|"columnar tuples<br/>+ gzip"| C[("data/contests/*.json.gz<br/>~600 KB each")]
     C --> D["Rank index<br/>finish times sorted per score"]
-    D --> E["Analysis engine<br/>pure TypeScript · ~20 ms"]
+    D --> E["Analysis engine<br/>pure TypeScript · ~1 ms"]
     E --> F["Next.js pages<br/>+ what-if model"]
     F --> G((Browser))
     H["LeetCode GraphQL"] -->|"rating history"| F
