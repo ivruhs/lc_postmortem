@@ -14,6 +14,7 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { getHeapStatistics } from "node:v8";
 import type { Redis } from "@upstash/redis";
 import { ContestDataset, ContestSummary } from "@/types";
 import { deserializeDataset, serializeDataset, summarize } from "./codec";
@@ -107,11 +108,16 @@ export async function getContestSummary(
 
 // ── Datasets (with a tiny in-process LRU) ─────────────────────────────────────
 
-// A decoded contest plus its analysis indexes is ~18 MB of heap. Reloading one
-// costs ~130 ms of CPU (gunzip + decode + indexes), so keep a dozen in memory:
-// ~220 MB, well inside a function's memory, and visitors hopping between
-// contests never pay for a reload.
-const LRU_SIZE = 12;
+// A decoded contest plus its analysis indexes takes ~18 MB of heap (more while
+// it is being built). Reloading one costs ~130 ms of CPU (gunzip + decode +
+// indexes), so keep as many as the heap allows, up to a dozen. Sized from the
+// real heap limit: a 1 GB+ serverless function keeps 12, but a 512 MB server
+// (Node caps the heap near 256 MB there) keeps 3. A fixed 12 ran such a server
+// out of memory. CONTEST_CACHE_SIZE overrides the estimate.
+const HEAP_MB = getHeapStatistics().heap_size_limit / 1024 / 1024;
+const LRU_SIZE =
+  Number(process.env.CONTEST_CACHE_SIZE) ||
+  Math.max(1, Math.min(12, Math.floor((HEAP_MB - 150) / 30)));
 const lru = new Map<string, Promise<ContestDataset | null>>();
 
 export function getDataset(slug: string): Promise<ContestDataset | null> {
